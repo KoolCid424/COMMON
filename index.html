@@ -1,0 +1,1783 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>COMMON — Prototype v1</title>
+<style>
+  :root{
+    --ink:#101318; --ink2:#5b6472; --ink3:#9aa3b2;
+    --bg:#e9ebf0; --surface:#ffffff; --hair:#e6e8ee;
+    --violet:#7a00ff; --blue:#1f2bff; --cyan:#00b7ff;
+    --brand:linear-gradient(135deg,#d600ff 0%,#7a00ff 28%,#2400ff 58%,#0066ff 82%,#00cfff 100%);
+    --radius:22px;
+    --shadow:0 24px 60px rgba(16,19,24,.18), 0 4px 16px rgba(16,19,24,.10);
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%}
+  body{
+    font-family:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:
+      radial-gradient(900px 600px at 15% 0%, rgba(122,0,255,.14), transparent 60%),
+      radial-gradient(900px 700px at 90% 100%, rgba(0,183,255,.16), transparent 60%),
+      var(--bg);
+    color:var(--ink);
+  }
+  button{font:inherit; cursor:pointer; border:none; background:none; color:inherit}
+  button:focus-visible, input:focus-visible, textarea:focus-visible{outline:2px solid var(--blue); outline-offset:2px}
+  img{display:block}
+  .stage{display:grid; grid-template-columns:minmax(320px,460px) 1fr; gap:24px; align-items:center; min-height:100dvh; padding:28px; max-width:1240px; margin:0 auto}
+  @media(max-width:1080px){
+    .stage{grid-template-columns:1fr; padding:16px 14px 28px; align-items:start; justify-items:center; gap:16px}
+    .showcase{max-width:560px; width:100%; text-align:center; padding:0}
+    .showcase .brand-row{justify-content:center}
+    .showcase h1{font-size:26px; margin:14px 0 6px}
+    .showcase p.lede{margin:0 auto 14px; font-size:14px}
+    .jumps{justify-content:center; margin-bottom:0}
+    .checks,.hint,.jump-title{display:none}
+    .phone{height:min(760px, calc(100dvh - 220px)); min-height:560px}
+  }
+
+  /* ---------- Showcase (desktop side) ---------- */
+  .showcase{padding:8px 4px}
+  .showcase .brand-row{display:flex; align-items:center; gap:14px}
+  .showcase .brand-row img{width:58px;height:58px;border-radius:16px;box-shadow:0 10px 24px rgba(36,0,255,.35)}
+  .wordmark{font-size:34px; font-weight:800; letter-spacing:-.02em; line-height:1}
+  .wordmark small{display:block; font-size:11px; font-weight:700; letter-spacing:.14em; color:var(--ink2); margin-top:5px}
+  .showcase h1{font-size:clamp(28px,3.4vw,42px); line-height:1.08; letter-spacing:-.02em; margin:22px 0 10px; font-weight:800}
+  .showcase h1 .grad{background:var(--brand); -webkit-background-clip:text; background-clip:text; color:transparent}
+  .showcase p.lede{color:var(--ink2); font-size:16px; line-height:1.55; margin:0 0 22px; max-width:42ch}
+  .jump-title{font-size:12px; font-weight:700; letter-spacing:.1em; color:var(--ink3); margin:0 0 10px}
+  .jumps{display:flex; flex-wrap:wrap; gap:8px; margin-bottom:22px}
+  .jump{display:inline-flex; align-items:center; gap:7px; padding:9px 14px; border-radius:999px; background:#fff; border:1px solid var(--hair); font-weight:650; font-size:14px; box-shadow:0 2px 8px rgba(16,19,24,.05)}
+  .jump:hover{border-color:#c9cfdd}
+  .jump.active{background:var(--ink); color:#fff; border-color:var(--ink)}
+  .checks{list-style:none; margin:0; padding:0; display:grid; gap:9px}
+  .checks li{display:flex; gap:9px; align-items:flex-start; font-size:14px; color:var(--ink2); line-height:1.45}
+  .checks li b{color:var(--ink)}
+  .tick{flex:none; width:19px;height:19px;border-radius:50%; background:var(--brand); color:#fff; display:grid; place-items:center; font-size:11px; font-weight:800; margin-top:1px}
+  .hint{margin-top:20px; font-size:13px; color:var(--ink3); line-height:1.5}
+  @media(max-width:1080px){ .checks,.hint,.jump-title{display:none!important} }
+
+  /* ---------- Phone frame ---------- */
+  .phone-col{display:flex; flex-direction:column; align-items:center; gap:12px}
+  .phone{
+    width:min(392px, calc(100vw - 28px)); height:min(820px, calc(100dvh - 64px));
+    background:#fff; border-radius:48px; position:relative; overflow:hidden;
+    box-shadow:var(--shadow), inset 0 0 0 10px #111318, inset 0 0 0 12px #33373f;
+    display:flex; flex-direction:column;
+  }
+  @media(max-height:760px){ .phone{height:calc(100dvh - 32px)} }
+  @media(max-width:1080px){ .phone{height:min(800px, calc(100dvh - 24px))} }
+  .caption{font-size:12.5px; color:var(--ink2); text-align:center}
+  .caption b{color:var(--ink)}
+
+  .statusbar{flex:none; height:44px; display:flex; align-items:flex-end; justify-content:space-between; padding:0 26px 4px; font-size:14px; font-weight:700; position:relative; z-index:5}
+  .statusbar .icons{display:flex; gap:6px; align-items:center; font-size:12px}
+  .notch{position:absolute; top:8px; left:50%; transform:translateX(-50%); width:104px; height:26px; background:#111318; border-radius:999px}
+
+  /* ---------- Onboarding / splash ---------- */
+  #onboard{position:absolute; inset:0; z-index:40; background:#fff; display:flex; flex-direction:column; padding:64px 28px 26px; transition:opacity .35s ease, transform .35s ease; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:none; -webkit-overflow-scrolling:touch}
+  #onboard::-webkit-scrollbar{display:none}
+  #onboard>*{flex:0 0 auto}
+  #onboard.done{opacity:0; transform:translateY(10px); pointer-events:none}
+  .ob-logo{width:92px;height:92px;border-radius:26px; box-shadow:0 16px 36px rgba(36,0,255,.35); margin:8px auto 18px}
+  .ob-title{text-align:center; font-size:30px; font-weight:800; letter-spacing:-.02em; margin:0}
+  .ob-sub{text-align:center; color:var(--ink2); font-size:15px; line-height:1.5; margin:8px auto 0; max-width:30ch}
+  .ob-steps{margin-top:26px; display:grid; gap:8px}
+  .field label{display:block; font-size:13px; font-weight:700; margin-bottom:7px}
+  .field input{width:100%; padding:14px 16px; border:1.5px solid var(--hair); border-radius:14px; font-size:16px; background:#fbfbfc}
+  .field input:focus{border-color:var(--blue); outline:none; background:#fff}
+  .field .help{font-size:12.5px; color:var(--ink3); margin-top:6px; line-height:1.45}
+  .ob-bar{display:flex; gap:6px; justify-content:center; margin:22px 0 14px}
+  .ob-bar span{width:22px;height:4px;border-radius:99px;background:var(--hair)}
+  .ob-bar span.on{background:var(--ink)}
+  .btn-primary{
+    width:100%; padding:16px; border-radius:16px; color:#fff; font-weight:750; font-size:16px;
+    background:var(--brand); box-shadow:0 10px 24px rgba(74,0,255,.32);
+  }
+  .btn-primary:active{transform:scale(.985)}
+  .btn-ghost{width:100%; padding:13px; font-weight:700; color:var(--ink2); font-size:15px}
+  .ob-note{margin-top:auto; font-size:12.5px; color:var(--ink3); text-align:center; line-height:1.5}
+  .verified-note{display:flex;gap:8px;align-items:flex-start;background:#f3f4ff;border:1px solid #e2e4ff;border-radius:14px;padding:12px 14px;font-size:13px;color:#39406b;line-height:1.45;margin-top:14px}
+
+  /* ---------- App chrome ---------- */
+  #app{flex:1; display:flex; flex-direction:column; min-height:0; position:relative}
+  .app-header{flex:none; display:flex; align-items:center; gap:10px; padding:8px 16px 10px; border-bottom:1px solid var(--hair); background:#fff; z-index:6}
+  .app-header img.logo-sm{width:34px;height:34px;border-radius:10px}
+  .app-header .app-name{font-weight:800; font-size:19px; letter-spacing:-.01em}
+  .app-header .spacer{flex:1}
+  .icon-btn{width:38px;height:38px;border-radius:50%; display:grid; place-items:center; font-size:18px; position:relative}
+  .icon-btn:hover{background:#f1f2f6}
+  .bell-dot{position:absolute; top:6px; right:7px; width:9px;height:9px;border-radius:50%; background:#ff3b5c; border:2px solid #fff}
+
+  .tabbar{flex:none; display:grid; grid-template-columns:repeat(5,1fr); border-top:1px solid var(--hair); background:rgba(255,255,255,.96); padding:8px 6px calc(10px + env(safe-area-inset-bottom)); z-index:6}
+  .tab{display:flex; flex-direction:column; align-items:center; gap:3px; font-size:10.5px; font-weight:650; color:var(--ink3); padding:4px 0; border-radius:12px; position:relative}
+  .tab .ic{font-size:20px; line-height:1; font-weight:600}
+  .tab.active{color:var(--ink)}
+  .tab.active .ic{background:var(--brand); -webkit-background-clip:text; background-clip:text; color:transparent}
+  .tab-badge{position:absolute; top:0; right:calc(50% - 20px); min-width:17px;height:17px;padding:0 4px;border-radius:99px;background:#ff3b5c;color:#fff;font-size:10px;font-weight:800;display:grid;place-items:center}
+
+  .screens{flex:1; min-height:0; position:relative; overflow:hidden}
+  .screen{position:absolute; inset:0; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:none; background:#fff}
+  .screen::-webkit-scrollbar{display:none}
+  .screen[hidden]{display:none}
+  .pad{padding:16px 16px 96px}
+  .screen-title{font-size:26px; font-weight:800; letter-spacing:-.02em; margin:2px 0 4px}
+  .screen-sub{color:var(--ink2); font-size:14px; margin:0 0 16px; line-height:1.45}
+
+  /* Stories + segmented */
+  .stories{display:flex; gap:14px; overflow-x:auto; padding:4px 2px 14px; scrollbar-width:none}
+  .stories::-webkit-scrollbar{display:none}
+  .story{flex:none; text-align:center; width:62px}
+  .story .ring{width:58px;height:58px;border-radius:50%; padding:2.5px; background:var(--brand); margin:0 auto 5px}
+  .story .ring .face{width:100%;height:100%;border-radius:50%;border:2.5px solid #fff; display:grid; place-items:center; color:#fff; font-weight:800; font-size:17px}
+  .story.you .ring{background:#e6e8ee}
+  .story.you .face{background:#2a2f3a; font-size:22px}
+  .story span{font-size:11.5px; color:var(--ink2); font-weight:600; display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .seg{display:flex; background:#eef0f4; border-radius:999px; padding:3px; margin-bottom:16px}
+  .seg button{flex:1; padding:8px; border-radius:999px; font-weight:700; font-size:14px; color:var(--ink2)}
+  .seg button.on{background:#fff; color:var(--ink); box-shadow:0 1px 5px rgba(16,19,24,.12)}
+
+  /* Posts */
+  .post{border:1px solid var(--hair); border-radius:var(--radius); padding:14px; margin-bottom:14px; background:#fff}
+  .post-head{display:flex; align-items:center; gap:10px}
+  .avatar{flex:none; width:42px;height:42px;border-radius:50%; display:grid; place-items:center; color:#fff; font-weight:800; font-size:15px}
+  .avatar.sm{width:36px;height:36px;font-size:13px}
+  .post-head .nm{font-weight:750; font-size:15px; line-height:1.25}
+  .post-head .mt{color:var(--ink3); font-size:12.5px}
+  .post-head .spacer{flex:1}
+  .follow-btn{font-size:13px; font-weight:750; color:var(--blue); padding:7px 12px; border-radius:999px; background:#eef0ff}
+  .follow-btn.following{color:var(--ink2); background:#eef0f4}
+  .post p{margin:10px 0 0; font-size:15px; line-height:1.5}
+  .post .photo{margin-top:12px; border-radius:16px; overflow:hidden; aspect-ratio:16/10; background:#dfe3ec}
+  .post .photo img{width:100%;height:100%;object-fit:cover}
+  .post .photo .fallback{width:100%;height:100%;display:grid;place-items:center;color:#fff;font-weight:800;font-size:19px;text-align:center;padding:20px;line-height:1.35}
+  .post-actions{display:flex; gap:4px; margin-top:10px; border-top:1px solid #f0f1f5; padding-top:10px}
+  .act{display:inline-flex; align-items:center; gap:6px; font-size:13.5px; font-weight:700; color:var(--ink2); padding:7px 12px; border-radius:999px}
+  .act:hover{background:#f4f5f8}
+  .act.liked{color:#ff3b5c}
+  .act .h{font-size:16px; line-height:1}
+  .loc-chip{display:inline-flex; gap:5px; align-items:center; margin-top:9px; font-size:12.5px; font-weight:700; color:#39406b; background:#eef0ff; padding:6px 10px; border-radius:999px}
+
+  .fab{position:absolute; right:18px; bottom:18px; z-index:8; display:inline-flex; align-items:center; gap:8px; padding:13px 18px; border-radius:999px; color:#fff; font-weight:750; background:var(--ink); box-shadow:0 12px 26px rgba(16,19,24,.28)}
+  .fab.grad{background:var(--brand)}
+
+  /* Chats */
+  .chat-row{display:flex; gap:12px; align-items:center; width:100%; text-align:left; padding:12px 10px; border-radius:18px}
+  .chat-row:hover{background:#f7f8fa}
+  .chat-row .grow{flex:1; min-width:0}
+  .chat-row .nm{font-weight:750; font-size:15.5px; display:flex; align-items:center; gap:7px}
+  .chat-row .pv{color:var(--ink2); font-size:13.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:2px}
+  .chat-row .tm{font-size:11.5px; color:var(--ink3); font-weight:650; text-align:right}
+  .unread{margin-top:6px; margin-left:auto; min-width:19px;height:19px;padding:0 5px;border-radius:99px;background:var(--brand);color:#fff;font-size:11px;font-weight:800;display:grid;place-items:center}
+  .online-dot{width:9px;height:9px;border-radius:50%;background:#22c55e;display:inline-block}
+  .typing{color:var(--blue)!important; font-weight:650}
+
+  /* Thread overlay */
+  .overlay-screen{position:absolute; inset:0; z-index:20; background:#fff; display:flex; flex-direction:column; transform:translateX(102%); transition:transform .32s cubic-bezier(.32,.72,.24,1)}
+  .overlay-screen.open{transform:translateX(0)}
+  .thread-head{flex:none; display:flex; align-items:center; gap:10px; padding:10px 14px; border-bottom:1px solid var(--hair)}
+  .back-btn{width:36px;height:36px;border-radius:50%; display:grid; place-items:center; font-size:20px; font-weight:700}
+  .back-btn:hover{background:#f1f2f6}
+  .thread{flex:1; overflow-y:auto; padding:16px 14px; display:flex; flex-direction:column; gap:8px; scrollbar-width:none}
+  .thread::-webkit-scrollbar{display:none}
+  .day{text-align:center; font-size:11.5px; font-weight:700; color:var(--ink3); margin:2px 0 8px}
+  .bubble{max-width:76%; padding:10px 13px; border-radius:19px; font-size:15px; line-height:1.45}
+  .bubble.them{background:#eef0f4; border-bottom-left-radius:6px; align-self:flex-start}
+  .bubble.me{background:var(--brand); color:#fff; border-bottom-right-radius:6px; align-self:flex-end}
+  .bubble .bt{display:block; font-size:10.5px; opacity:.75; margin-top:4px; text-align:right; font-weight:650}
+  .loc-card{max-width:80%; align-self:flex-start; background:#fff; border:1px solid var(--hair); border-radius:16px; padding:11px 13px; font-size:13.5px; line-height:1.45}
+  .loc-card b{display:block; font-size:14px}
+  .composer{flex:none; padding:8px 12px calc(12px + env(safe-area-inset-bottom)); border-top:1px solid var(--hair); background:#fff}
+  .composer-row{display:flex; gap:7px; align-items:center}
+  .composer input{flex:1; min-width:0; padding:12px 15px; border-radius:999px; border:1.5px solid var(--hair); font-size:15px; background:#fbfbfc}
+  .composer input:focus{border-color:var(--blue); outline:none; background:#fff}
+  .send-btn{width:42px;height:42px;flex:none;border-radius:50%; background:var(--brand); color:#fff; font-size:17px; display:grid; place-items:center; box-shadow:0 6px 16px rgba(74,0,255,.3)}
+  .send-btn.mic{background:#eef0f4; color:var(--ink); box-shadow:none}
+  .ghost-chip{flex:none; font-size:13px; font-weight:700; width:38px;height:38px; border-radius:50%; display:grid; place-items:center; border:1px solid var(--hair); color:var(--ink2); background:#fff}
+  .ghost-chip:hover{background:#f4f5f8}
+  .attach-row{display:flex; gap:8px; overflow-x:auto; padding:2px 2px 9px; scrollbar-width:none}
+  .attach-row::-webkit-scrollbar{display:none}
+  .attach-btn{flex:none; display:inline-flex; align-items:center; gap:7px; padding:8px 13px; border-radius:999px; background:#f4f5f8; border:1px solid var(--hair); font-size:13px; font-weight:750; color:var(--ink)}
+  .attach-btn:hover{background:#eceef3}
+  .attach-btn.gif-btn{background:#101318; color:#fff; border-color:#101318; letter-spacing:.04em}
+  .reply-bar{display:none; align-items:center; gap:9px; background:#f4f5f8; border-radius:12px; padding:8px 11px; margin-bottom:9px; font-size:13px}
+  .reply-bar.show{display:flex}
+  .reply-bar .grow{flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--ink2)}
+  .reply-bar b{color:var(--ink)}
+  .reply-preview{border-left:3px solid var(--blue); background:rgba(255,255,255,.45); border-radius:0 8px 8px 0; padding:5px 9px; margin-bottom:6px; font-size:12.5px; line-height:1.4}
+  .reply-preview b{display:block; font-size:12px}
+  .fwd-tag{font-size:11px; font-weight:800; letter-spacing:.05em; opacity:.75; display:block; margin-bottom:3px}
+  .msg-media{max-width:230px; width:100%; border-radius:16px; overflow:hidden; display:block; background:#dfe3ec}
+  .msg-media img{width:100%; height:100%; max-height:240px; object-fit:cover; display:block}
+  .gif-badge{position:absolute; left:8px; bottom:8px; background:rgba(0,0,0,.65); color:#fff; font-size:10px; font-weight:800; padding:3px 7px; border-radius:6px; letter-spacing:.06em}
+  .media-wrap{position:relative; display:block; padding:0; width:230px; max-width:100%}
+  .bubble-col{display:flex; flex-direction:column; max-width:80%}
+  .bubble-col.me{align-self:flex-end; align-items:flex-end}
+  .bubble-col.them{align-self:flex-start; align-items:flex-start}
+  .bubble-col .bubble{align-self:auto}
+  .msg-actions-row{display:flex; gap:5px; align-items:center; margin-top:4px}
+  .react-chip{display:inline-flex; align-items:center; gap:4px; background:#fff; border:1px solid var(--hair); border-radius:999px; padding:3px 9px; font-size:12.5px; font-weight:750; box-shadow:0 2px 7px rgba(16,19,24,.08)}
+  .react-chip.mine{background:#eef0ff; border-color:#c7ccff; color:var(--blue)}
+  .msg-tools{display:flex; gap:2px}
+  .msg-tool{font-size:12px; font-weight:750; color:var(--ink3); padding:5px 9px; border-radius:999px; background:#f4f5f8}
+  .msg-tool:hover{color:var(--ink); background:#eceef3}
+  .emoji-grid{display:grid; grid-template-columns:repeat(8,1fr); gap:4px}
+  .emoji-grid button{font-size:23px; padding:7px 0; border-radius:10px}
+  .emoji-grid button:hover{background:#f4f5f8}
+  .media-grid{display:grid; grid-template-columns:1fr 1fr; gap:9px}
+  .media-tile{border-radius:14px; overflow:hidden; padding:0; position:relative; aspect-ratio:4/3; background:#dfe3ec}
+  .media-tile img{width:100%;height:100%;object-fit:cover;display:block}
+  .media-tile .cap{position:absolute; left:8px; bottom:8px; right:8px; text-align:left; color:#fff; font-size:12px; font-weight:750; text-shadow:0 1px 6px rgba(0,0,0,.7)}
+  .tab-mini{display:flex; gap:6px; margin-bottom:12px}
+  .tab-mini button{flex:1; padding:9px; border-radius:999px; background:#eef0f4; font-weight:750; font-size:13.5px; color:var(--ink2)}
+  .tab-mini button.on{background:var(--ink); color:#fff}
+  .voice-card{display:flex; align-items:center; gap:9px; min-width:180px}
+  .voice-play{width:34px;height:34px;flex:none;border-radius:50%;background:rgba(255,255,255,.25);display:grid;place-items:center;font-size:13px;color:#fff}
+  .bubble.them .voice-play{background:#101318}
+  .wave{display:flex; gap:2.5px; align-items:center; flex:1}
+  .wave i{width:3px; border-radius:99px; background:currentColor; opacity:.55; display:block}
+  .recording{display:flex; align-items:center; gap:10px; background:#fff1f2; border:1px solid #ffd6dd; border-radius:999px; padding:9px 14px; margin-bottom:9px; font-size:13.5px; font-weight:700; color:#9f1239}
+  .rec-dot{width:10px;height:10px;border-radius:50%;background:#ff3b5c; animation:pulse 1s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+  .viewer{position:absolute; inset:0; z-index:45; background:rgba(8,9,12,.94); display:none; flex-direction:column; padding:52px 18px 18px}
+  .viewer.open{display:flex}
+  .viewer img{width:100%; flex:1; min-height:0; object-fit:contain; border-radius:16px}
+  .viewer .v-top{position:absolute; top:0; left:0; right:0; display:flex; align-items:center; padding:12px 14px; color:#fff}
+  .viewer .v-actions{display:flex; gap:8px; margin-top:14px}
+  .viewer .v-actions button{flex:1; padding:12px; border-radius:12px; background:rgba(255,255,255,.14); color:#fff; font-weight:750}
+  .post-grid{display:grid; grid-template-columns:1fr 1fr; gap:8px}
+  .post-media-grid{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px}
+  .post-media-grid.single{grid-template-columns:1fr}
+  .post-media-grid .tile{position:relative; border-radius:14px; overflow:hidden; aspect-ratio:4/3; background:#dfe3ec; padding:0}
+  .post-media-grid .tile img{width:100%;height:100%;object-fit:cover;display:block}
+  .post-media-grid .tile .rm{position:absolute; top:6px; right:6px; width:26px;height:26px;border-radius:50%;background:rgba(0,0,0,.65);color:#fff;font-size:13px;display:grid;place-items:center}
+  .poll{border:1px solid var(--hair); border-radius:16px; padding:12px; margin-top:12px}
+  .poll-q{font-weight:800; font-size:15px; margin-bottom:10px}
+  .poll-opt{position:relative; width:100%; text-align:left; border:1.5px solid var(--hair); border-radius:12px; padding:11px 13px; margin-bottom:8px; font-weight:700; font-size:14.5px; overflow:hidden; background:#fff; display:flex; justify-content:space-between; gap:8px}
+  .poll-opt .fill{position:absolute; inset:0; width:0; background:#eef0ff; transition:width .4s ease}
+  .poll-opt .lbl,.poll-opt .pct{position:relative; z-index:1}
+  .poll-opt.voted{border-color:var(--blue); color:var(--blue)}
+  .poll-meta{font-size:12px; color:var(--ink3); font-weight:650}
+  .composer-tools{display:flex; flex-wrap:wrap; gap:7px; margin-top:12px}
+  .tool-chip{display:inline-flex; align-items:center; gap:6px; padding:9px 13px; border-radius:999px; background:#f4f5f8; border:1px solid var(--hair); font-size:13px; font-weight:750}
+  .tool-chip.on{background:var(--ink); color:#fff; border-color:var(--ink)}
+  .tag-row{display:flex; flex-wrap:wrap; gap:6px; margin-top:9px}
+  .tag-chip{display:inline-flex; align-items:center; gap:5px; background:#eef0ff; color:#2430a8; border-radius:999px; padding:6px 11px; font-size:12.5px; font-weight:750}
+  .seg-small{display:flex; background:#eef0f4; border-radius:999px; padding:3px; margin-top:10px}
+  .seg-small button{flex:1; padding:8px 6px; border-radius:999px; font-weight:700; font-size:13px; color:var(--ink2)}
+  .seg-small button.on{background:#fff; color:var(--ink); box-shadow:0 1px 5px rgba(16,19,24,.12)}
+  .char-count{text-align:right; font-size:12px; color:var(--ink3); font-weight:700; margin-top:6px}
+  .poll-inputs{display:grid; gap:8px; margin-top:10px}
+  .poll-inputs input{width:100%; padding:11px 13px; border-radius:12px; border:1.5px solid var(--hair); font-size:14.5px; background:#fbfbfc}
+  .poll-inputs input:focus{border-color:var(--blue); outline:none; background:#fff}
+  .editor-tools{display:flex; gap:7px; margin-top:10px}
+  .editor-tools button{flex:1; padding:10px; border-radius:11px; background:#f4f5f8; border:1px solid var(--hair); font-weight:750; font-size:13px}
+  .mood-row{display:flex; gap:7px; flex-wrap:wrap; margin-top:10px}
+  .mood-chip{padding:8px 13px; border-radius:999px; border:1px solid var(--hair); background:#fff; font-weight:750; font-size:13px}
+  .mood-chip.on{background:var(--brand); color:#fff; border-color:transparent}
+
+  /* Map */
+  .map-wrap{position:relative; flex:1; min-height:0; overflow:hidden; background:#e8ecf3}
+  .map-screen{display:flex; flex-direction:column; height:100%}
+  .map-svg{position:absolute; inset:0; width:100%; height:100%}
+  .map-top{position:absolute; top:12px; left:12px; right:12px; z-index:4; display:flex; flex-direction:column; gap:9px}
+  .loc-banner{background:#fff; border-radius:18px; box-shadow:0 10px 28px rgba(16,19,24,.16); padding:13px 14px; display:flex; gap:11px; align-items:flex-start}
+  .loc-banner .grow{flex:1}
+  .loc-banner b{font-size:14.5px; display:block}
+  .loc-banner p{margin:3px 0 0; font-size:12.5px; color:var(--ink2); line-height:1.45}
+  .switch{flex:none; width:50px; height:30px; border-radius:999px; background:#cfd4de; position:relative; transition:background .2s; margin-top:1px}
+  .switch::after{content:""; position:absolute; top:3px; left:3px; width:24px;height:24px;border-radius:50%; background:#fff; box-shadow:0 2px 6px rgba(0,0,0,.25); transition:left .2s}
+  .switch.on{background:#22c55e}
+  .switch.on::after{left:23px}
+  .switch.dark.on{background:var(--ink)}
+  .switch.brand.on{background:var(--brand)}
+  .map-search{background:#fff; border-radius:14px; box-shadow:0 6px 20px rgba(16,19,24,.13); padding:12px 14px; display:flex; gap:9px; align-items:center; color:var(--ink3); font-size:14px; width:100%; text-align:left}
+  .pin{position:absolute; z-index:3; transform:translate(-50%,-100%); display:flex; flex-direction:column; align-items:center; transition:opacity .3s, transform .3s}
+  .pin .bubble-pin{width:38px;height:38px;border-radius:50% 50% 50% 6px; transform:rotate(-45deg); display:grid; place-items:center; box-shadow:0 8px 18px rgba(16,19,24,.3); border:2.5px solid #fff}
+  .pin .bubble-pin span{transform:rotate(45deg); color:#fff; font-weight:800; font-size:13px}
+  .pin .pin-label{margin-top:5px; background:#fff; border-radius:999px; padding:3px 9px; font-size:11px; font-weight:750; box-shadow:0 4px 12px rgba(16,19,24,.18); white-space:nowrap}
+  .pin.me-pin .bubble-pin{background:var(--brand)}
+  .pin.hidden-pin{opacity:0; pointer-events:none; transform:translate(-50%,-92%) scale(.7)}
+  .you-dot{position:absolute; z-index:3; width:18px;height:18px;border-radius:50%; background:#245bff; border:3px solid #fff; box-shadow:0 0 0 7px rgba(36,91,255,.22), 0 4px 10px rgba(16,19,24,.3); transform:translate(-50%,-50%)}
+  .map-sheet{position:absolute; left:12px; right:12px; bottom:12px; z-index:4; background:#fff; border-radius:20px; box-shadow:0 14px 36px rgba(16,19,24,.2); padding:15px; transform:translateY(0); transition:transform .3s ease, opacity .3s}
+  .map-sheet.hide{transform:translateY(24px); opacity:0; pointer-events:none}
+  .map-sheet h3{margin:0 0 3px; font-size:16px}
+  .map-sheet p{margin:0; color:var(--ink2); font-size:13.5px; line-height:1.5}
+  .map-sheet .row{display:flex; gap:8px; margin-top:12px}
+  .small-btn{flex:1; padding:11px; border-radius:12px; font-weight:750; font-size:14px; background:#eef0f4}
+  .small-btn.primary{background:var(--ink); color:#fff}
+  .map-legend{position:absolute; right:12px; top:150px; z-index:4; display:flex; flex-direction:column; gap:8px}
+  .map-round{width:42px;height:42px;border-radius:50%;background:#fff;box-shadow:0 6px 18px rgba(16,19,24,.18);display:grid;place-items:center;font-size:17px}
+
+  /* Groups */
+  .group-grid{display:grid; grid-template-columns:1fr 1fr; gap:12px}
+  .gcard{border:1px solid var(--hair); border-radius:20px; overflow:hidden; background:#fff; text-align:left; padding:0; width:100%}
+  .gcard .cover{height:74px; display:grid; place-items:center; font-size:30px; color:#fff; font-weight:800}
+  .gcard .body{padding:11px 12px 13px}
+  .gcard .nm{font-weight:800; font-size:15px; line-height:1.25}
+  .gcard .mt{color:var(--ink2); font-size:12.5px; margin-top:3px; line-height:1.4}
+  .section-head{display:flex; align-items:baseline; justify-content:space-between; margin:18px 0 11px}
+  .section-head h2{margin:0; font-size:18px; font-weight:800}
+  .section-head span{font-size:13px; color:var(--blue); font-weight:700}
+  .join-btn{width:100%; margin-top:10px; padding:9px; border-radius:11px; font-weight:750; font-size:13.5px; background:var(--ink); color:#fff}
+  .join-btn.joined{background:#eef0f4; color:var(--ink2)}
+  .member-stack{display:flex; margin-top:9px}
+  .member-stack .avatar{width:26px;height:26px;font-size:10px;border:2px solid #fff;margin-left:-7px}
+  .member-stack .avatar:first-child{margin-left:0}
+
+  /* Profile */
+  .profile-head{display:flex; gap:14px; align-items:center; margin-bottom:16px}
+  .profile-head .big-avatar{width:74px;height:74px;border-radius:50%; display:grid; place-items:center; color:#fff; font-size:28px; font-weight:800; background:var(--brand); flex:none}
+  .stats{display:grid; grid-template-columns:repeat(3,1fr); text-align:center; border:1px solid var(--hair); border-radius:18px; padding:13px 0; margin-bottom:8px}
+  .stats b{display:block; font-size:17px}
+  .stats span{font-size:12px; color:var(--ink2); font-weight:650}
+  .setting{display:flex; align-items:center; gap:12px; padding:14px 6px; border-bottom:1px solid #f0f1f5; width:100%; text-align:left}
+  .setting .grow{flex:1}
+  .setting .t{font-weight:700; font-size:15px}
+  .setting .s{color:var(--ink2); font-size:12.5px; margin-top:2px; line-height:1.4}
+  .setting .chev{color:var(--ink3); font-weight:700}
+  .verified{display:inline-flex; align-items:center; gap:5px; font-size:12px; font-weight:750; color:#0a7d42; background:#e7f8ef; padding:4px 9px; border-radius:999px; margin-top:6px}
+  .privacy-hero{border-radius:20px; padding:16px; background:#101318; color:#fff; margin-bottom:6px}
+  .privacy-hero h3{margin:0 0 5px; font-size:16px}
+  .privacy-hero p{margin:0; color:#b9c0cf; font-size:13px; line-height:1.5}
+  .privacy-hero .row{display:flex; align-items:center; justify-content:space-between; margin-top:12px; background:rgba(255,255,255,.08); border-radius:14px; padding:11px 13px}
+  .privacy-hero .row b{font-size:14px}
+  .privacy-hero .row span{display:block; font-size:12px; color:#9aa3b2; margin-top:1px; font-weight:500}
+
+  /* Sheets / modals */
+  .scrim{position:absolute; inset:0; z-index:30; background:rgba(12,14,18,.45); opacity:0; pointer-events:none; transition:opacity .28s}
+  .scrim.open{opacity:1; pointer-events:auto}
+  .sheet{position:absolute; left:0; right:0; bottom:0; z-index:31; background:#fff; border-radius:26px 26px 0 0; padding:12px 18px calc(18px + env(safe-area-inset-bottom)); transform:translateY(104%); transition:transform .34s cubic-bezier(.32,.72,.24,1); max-height:82%; overflow-y:auto; scrollbar-width:none}
+  .sheet::-webkit-scrollbar{display:none}
+  .sheet.open{transform:translateY(0)}
+  .grab{width:40px;height:4.5px;border-radius:99px;background:#d8dce4;margin:2px auto 14px}
+  .sheet h3{margin:0 0 4px; font-size:19px; font-weight:800}
+  .sheet .sub{color:var(--ink2); font-size:13.5px; line-height:1.5; margin:0 0 14px}
+  .sheet textarea{width:100%; min-height:96px; resize:none; border:1.5px solid var(--hair); border-radius:14px; padding:13px 14px; font:inherit; font-size:15px; background:#fbfbfc}
+  .sheet textarea:focus{border-color:var(--blue); outline:none; background:#fff}
+  .notif{display:flex; gap:11px; padding:13px 2px; border-bottom:1px solid #f0f1f5; align-items:flex-start; width:100%; text-align:left}
+  .notif:last-child{border-bottom:none}
+  .notif p{margin:0; font-size:14px; line-height:1.45}
+  .notif p b{font-weight:750}
+  .notif time{color:var(--ink3); font-size:12px; font-weight:650}
+  .search-input{width:100%; padding:13px 16px; border-radius:999px; border:1.5px solid var(--hair); background:#f4f5f8; font-size:15px}
+  .search-input:focus{border-color:var(--blue); outline:none; background:#fff}
+  .result-row{display:flex; gap:11px; align-items:center; padding:11px 2px; width:100%; text-align:left; border-bottom:1px solid #f0f1f5}
+  .result-row .grow{flex:1; min-width:0}
+  .result-row .nm{font-weight:750; font-size:15px}
+  .result-row .mt{color:var(--ink2); font-size:13px}
+
+  /* Toast */
+  .toast{position:absolute; left:50%; bottom:92px; transform:translate(-50%,20px); z-index:50; background:var(--ink); color:#fff; padding:12px 18px; border-radius:999px; font-size:14px; font-weight:700; box-shadow:0 14px 34px rgba(16,19,24,.35); opacity:0; pointer-events:none; transition:.28s ease; max-width:86%; text-align:center}
+  .toast.show{opacity:1; transform:translate(-50%,0)}
+
+  .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  @media (prefers-reduced-motion: reduce){ *{transition:none!important} }
+</style>
+</head>
+<body>
+<div class="stage">
+
+  <!-- ===== Desktop showcase ===== -->
+  <aside class="showcase" aria-label="Prototype guide">
+    <div class="brand-row">
+      <img src="assets/logo.webp" alt="COMMON logo — white C on purple to cyan gradient">
+      <div class="wordmark">COMMON<small>PROTOTYPE V1 · INTERACTIVE</small></div>
+    </div>
+    <h1>Your people.<br>Your places.<br><span class="grad">One common ground.</span></h1>
+    <p class="lede">A first working prototype of COMMON — private chats, a public feed, communities, and opt-in location on a map. Tap through the phone to try every flow.</p>
+
+    <p class="jump-title">JUMP TO A SCREEN</p>
+    <div class="jumps" id="jumps">
+      <button class="jump active" data-goto="feed">🏠 Feed</button>
+      <button class="jump" data-goto="chats">💬 Chats</button>
+      <button class="jump" data-goto="map">📍 Map</button>
+      <button class="jump" data-goto="groups">👥 Groups</button>
+      <button class="jump" data-goto="profile">👤 Profile</button>
+    </div>
+
+    <ul class="checks">
+      <li><span class="tick">✓</span><span><b>Sign in:</b> phone number + @username, exactly as briefed</span></li>
+      <li><span class="tick">✓</span><span><b>Location is opt-in:</b> the map starts in Ghost Mode — toggle it on to appear</span></li>
+      <li><span class="tick">✓</span><span><b>Rich chats:</b> photos, GIFs, stickers, emoji, voice notes, polls, reactions &amp; replies</span></li>
+      <li><span class="tick">✓</span><span><b>Richer posts:</b> up to 4 photos or a GIF, polls, tags, moods, audience &amp; scheduling</span></li>
+      <li><span class="tick">✓</span><span><b>Real interactions:</b> send messages, post to the feed, like, join groups</span></li>
+      <li><span class="tick">✓</span><span><b>Privacy first:</b> visibility controls live in Profile and stay in sync with the map</span></li>
+    </ul>
+    <p class="hint">Tip: open the Map tab and flip the “Share my location” switch — then check Profile to see the same control stay in sync.</p>
+  </aside>
+
+  <!-- ===== Phone ===== -->
+  <div class="phone-col">
+    <div class="phone" role="region" aria-label="COMMON phone prototype">
+      <div class="notch" aria-hidden="true"></div>
+      <div class="statusbar" aria-hidden="true">
+        <span id="clock">9:41</span>
+        <span class="icons"><span>5G</span><span>📶</span><span>🔋</span></span>
+      </div>
+
+      <!-- Onboarding -->
+      <div id="onboard">
+        <img class="ob-logo" src="assets/logo.webp" alt="">
+        <h2 class="ob-title">COMMON</h2>
+        <p class="ob-sub">Chats, your feed, your communities — and the people around you, when you choose to share.</p>
+        <div class="ob-steps">
+          <div class="field">
+            <label for="phoneInput">Phone number</label>
+            <input id="phoneInput" type="tel" inputmode="tel" placeholder="+44 7700 900123" value="+44 7700 900123" autocomplete="tel">
+            <p class="help">We’ll text you a one-time code to verify it’s you. No password to remember.</p>
+          </div>
+          <div class="field">
+            <label for="userInput">Choose a username</label>
+            <input id="userInput" type="text" placeholder="alexrivera" value="alexrivera" autocomplete="username">
+            <p class="help">Your @name is how people find you. Your number stays private unless you share it.</p>
+          </div>
+          <div class="verified-note"><span>🔒</span><span>Location sharing is <b>off by default</b>. You’ll choose exactly who can see you — and change it anytime.</span></div>
+        </div>
+        <div class="ob-bar" aria-hidden="true"><span class="on"></span><span></span><span></span></div>
+        <button class="btn-primary" id="enterBtn">Continue</button>
+        <button class="btn-ghost" id="demoBtn">Skip — let me look around</button>
+        <p class="ob-note">Prototype v1 · Demo data only<br>By continuing you agree to COMMON’s Terms &amp; Privacy Policy.</p>
+      </div>
+
+      <!-- App -->
+      <div id="app" hidden>
+        <header class="app-header">
+          <img class="logo-sm" src="assets/logo.webp" alt="">
+          <span class="app-name">COMMON</span>
+          <span class="spacer"></span>
+          <button class="icon-btn" id="searchBtn" aria-label="Search">🔍</button>
+          <button class="icon-btn" id="bellBtn" aria-label="Notifications">🔔<span class="bell-dot" id="bellDot"></span></button>
+        </header>
+
+        <main class="screens" id="screens">
+
+          <!-- FEED -->
+          <section class="screen" id="screen-feed" aria-label="Feed">
+            <div class="pad">
+              <h2 class="screen-title">Feed</h2>
+              <p class="screen-sub">What’s happening with your people.</p>
+              <div class="stories" id="stories"></div>
+              <div class="seg" role="tablist" aria-label="Feed filter">
+                <button class="on" id="segFollowing" role="tab" aria-selected="true">Following</button>
+                <button id="segExplore" role="tab" aria-selected="false">Explore</button>
+              </div>
+              <div id="postList"></div>
+            </div>
+            <button class="fab grad" id="composeFab">＋ Post</button>
+          </section>
+
+          <!-- CHATS -->
+          <section class="screen" id="screen-chats" aria-label="Chats" hidden>
+            <div class="pad">
+              <h2 class="screen-title">Chats</h2>
+              <p class="screen-sub">Private conversations, just between you.</p>
+              <div id="chatList"></div>
+            </div>
+            <button class="fab" id="newChatFab">＋ Message</button>
+          </section>
+
+          <!-- MAP -->
+          <section class="screen" id="screen-map" aria-label="Map" hidden>
+            <div class="map-screen">
+              <div class="map-wrap" id="mapWrap">
+                <svg class="map-svg" viewBox="0 0 392 640" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                  <rect width="392" height="640" fill="#e9edf3"/>
+                  <rect x="18" y="120" width="150" height="120" rx="14" fill="#cfe8c9"/>
+                  <rect x="240" y="420" width="140" height="130" rx="14" fill="#cfe8c9"/>
+                  <rect x="250" y="90" width="120" height="80" rx="12" fill="#d9e2ee"/>
+                  <rect x="30" y="430" width="110" height="90" rx="12" fill="#d9e2ee"/>
+                  <g stroke="#ffffff" stroke-width="16" stroke-linecap="round">
+                    <path d="M-10 300 H402"/><path d="M-10 470 H402"/>
+                    <path d="M110 -10 V650"/><path d="M265 -10 V650"/>
+                  </g>
+                  <g stroke="#f5c542" stroke-width="5" stroke-dasharray="14 10">
+                    <path d="M-10 300 H402"/><path d="M110 -10 V650"/>
+                  </g>
+                  <g stroke="#ffffff" stroke-width="8">
+                    <path d="M-10 150 H402"/><path d="M-10 385 H402"/>
+                    <path d="M190 -10 V650"/><path d="M335 -10 V650"/>
+                    <path d="M-10 560 H402"/>
+                  </g>
+                  <g fill="#c3cad6">
+                    <rect x="126" y="160" width="48" height="34" rx="5"/><rect x="126" y="322" width="48" height="34" rx="5"/>
+                    <rect x="282" y="322" width="38" height="34" rx="5"/><rect x="205" y="160" width="42" height="34" rx="5"/>
+                    <rect x="126" y="488" width="48" height="34" rx="5"/><rect x="282" y="488" width="38" height="34" rx="5"/>
+                  </g>
+                  <text x="34" y="142" font-size="12" font-weight="700" fill="#7d9b76">REGENT’S PARK</text>
+                  <text x="252" y="442" font-size="12" font-weight="700" fill="#7d9b76">SQUARE GARDENS</text>
+                  <text x="122" y="292" font-size="11" font-weight="700" fill="#98a2b3">MAPLE AVE</text>
+                  <text x="270" y="318" font-size="11" font-weight="700" fill="#98a2b3">HIGH ST</text>
+                </svg>
+
+                <div class="map-top">
+                  <div class="loc-banner">
+                    <div class="grow">
+                      <b id="locBannerTitle">You’re invisible right now</b>
+                      <p id="locBannerText">Location sharing is off. Turn it on to show friends where you are — you can go invisible anytime.</p>
+                    </div>
+                    <button class="switch brand" id="locSwitch" role="switch" aria-checked="false" aria-label="Share my location"></button>
+                  </div>
+                  <button class="map-search" id="mapSearchBtn">🔍 <span>Search places, people, groups…</span></button>
+                </div>
+
+                <div class="map-legend">
+                  <button class="map-round" id="recenterBtn" aria-label="Recenter on me">◎</button>
+                </div>
+
+                <div class="you-dot" id="youDot" style="left:52%;top:58%"></div>
+                <div id="pinLayer"></div>
+
+                <div class="map-sheet" id="mapSheet">
+                  <h3 id="sheetTitle">People near you</h3>
+                  <p id="sheetText">Friends who’ve chosen to share appear here. Tap a pin to say hello.</p>
+                  <div class="row">
+                    <button class="small-btn" id="sheetSecondary">Not now</button>
+                    <button class="small-btn primary" id="sheetPrimary">Say hello 👋</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- GROUPS -->
+          <section class="screen" id="screen-groups" aria-label="Groups" hidden>
+            <div class="pad">
+              <h2 class="screen-title">Groups</h2>
+              <p class="screen-sub">Communities around your interests — and your neighbourhood.</p>
+              <div class="section-head"><h2>Your groups</h2><span id="joinedCount">2 joined</span></div>
+              <div class="group-grid" id="joinedGroups"></div>
+              <div class="section-head"><h2>Discover nearby</h2><span>See all</span></div>
+              <div class="group-grid" id="discoverGroups"></div>
+            </div>
+          </section>
+
+          <!-- PROFILE -->
+          <section class="screen" id="screen-profile" aria-label="Profile" hidden>
+            <div class="pad">
+              <h2 class="screen-title">Profile</h2>
+              <p class="screen-sub">Your name, your number, your rules.</p>
+              <div class="profile-head">
+                <div class="big-avatar" id="profileAvatar">A</div>
+                <div>
+                  <div style="font-weight:800;font-size:19px" id="profileName">Alex Rivera</div>
+                  <div style="color:var(--ink2);font-size:14px" id="profileHandle">@alexrivera</div>
+                  <div class="verified">✓ Phone verified</div>
+                </div>
+              </div>
+              <div class="stats">
+                <div><b>248</b><span>Followers</span></div>
+                <div><b>96</b><span>Following</span></div>
+                <div><b id="statGroups">2</b><span>Groups</span></div>
+              </div>
+
+              <div class="section-head"><h2>Privacy</h2></div>
+              <div class="privacy-hero">
+                <h3>Location sharing</h3>
+                <p id="privacyHeroText">Off — nobody can see you on the map. This is the same switch as on the Map tab.</p>
+                <div class="row">
+                  <div><b id="privacyHeroState">Ghost Mode on</b><span>Visible to: friends only</span></div>
+                  <button class="switch brand" id="privacyLocSwitch" role="switch" aria-checked="false" aria-label="Share my location from privacy settings"></button>
+                </div>
+              </div>
+              <div id="privacySettings"></div>
+
+              <div class="section-head"><h2>Account</h2></div>
+              <div id="accountSettings"></div>
+            </div>
+          </section>
+        </main>
+
+        <nav class="tabbar" id="tabbar" aria-label="Main navigation"></nav>
+
+        <!-- Chat thread overlay -->
+        <div class="overlay-screen" id="threadScreen" aria-label="Conversation">
+          <div class="thread-head">
+            <button class="back-btn" id="threadBack" aria-label="Back to chats">‹</button>
+            <div class="avatar" id="threadAvatar">M</div>
+            <div style="flex:1;min-width:0">
+              <div style="font-weight:800;font-size:16px" id="threadName">Maya Chen</div>
+              <div style="font-size:12.5px;color:#0a7d42;font-weight:650" id="threadStatus">● Active now</div>
+            </div>
+            <button class="icon-btn" id="threadCall" aria-label="Voice call (demo)">📞</button>
+            <button class="icon-btn" id="threadInfo" aria-label="Chat info">ⓘ</button>
+          </div>
+          <div class="thread" id="threadBody"></div>
+          <div class="composer">
+            <div class="reply-bar" id="replyBar">
+              <span>↩</span><span class="grow" id="replyBarText"></span>
+              <button id="cancelReply" aria-label="Cancel reply" style="font-weight:800;color:var(--ink2);padding:4px 6px">✕</button>
+            </div>
+            <div class="recording" id="recordingBar" hidden><span class="rec-dot"></span><span id="recordingLabel">Recording voice note…</span><span style="flex:1"></span><button id="cancelRec" style="font-weight:800;padding:4px 6px">Cancel</button><button id="sendRec" style="font-weight:800;color:var(--blue);padding:4px 6px">Send</button></div>
+            <div class="attach-row" id="attachRow" aria-label="Message attachments">
+              <button class="attach-btn" id="attachPhotoBtn">📷 Photo</button>
+              <button class="attach-btn gif-btn" id="attachGifBtn">GIF</button>
+              <button class="attach-btn" id="attachEmojiBtn">😊 Emoji</button>
+              <button class="attach-btn" id="shareLocBtn">📍 Place</button>
+              <button class="attach-btn" id="attachPollBtn">📊 Poll</button>
+              <button class="attach-btn" id="attachFileBtn">📎 File</button>
+            </div>
+            <div class="composer-row">
+              <button class="ghost-chip" id="plusBtn" aria-label="More options">＋</button>
+              <input id="msgInput" type="text" placeholder="Message…" aria-label="Message" autocomplete="off">
+              <button class="send-btn mic" id="micBtn" aria-label="Record voice note">🎙</button>
+              <button class="send-btn" id="sendBtn" aria-label="Send message" hidden>➤</button>
+            </div>
+            <input type="file" id="chatFileInput" accept="image/*,.pdf,.doc,.docx,.txt" class="sr-only" aria-hidden="true" tabindex="-1">
+          </div>
+        </div>
+
+        <!-- Group detail overlay -->
+        <div class="overlay-screen" id="groupScreen" aria-label="Group details">
+          <div class="thread-head">
+            <button class="back-btn" id="groupBack" aria-label="Back to groups">‹</button>
+            <div style="flex:1;min-width:0">
+              <div style="font-weight:800;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" id="groupDetailName">Group</div>
+              <div style="font-size:12.5px;color:var(--ink2)" id="groupDetailMeta">—</div>
+            </div>
+            <button class="join-btn" id="groupDetailJoin" style="width:auto;margin:0;padding:9px 16px">Join</button>
+          </div>
+          <div class="thread" id="groupDetailBody"></div>
+        </div>
+
+        <!-- Scrim + sheets -->
+        <div class="scrim" id="scrim"></div>
+
+        <div class="sheet" id="notifSheet" role="dialog" aria-label="Notifications">
+          <div class="grab"></div>
+          <h3>Notifications</h3>
+          <p class="sub">Catch up on likes, replies, and nearby group activity.</p>
+          <div id="notifList"></div>
+        </div>
+
+        <div class="sheet" id="searchSheet" role="dialog" aria-label="Search">
+          <div class="grab"></div>
+          <h3>Search COMMON</h3>
+          <p class="sub">People, groups, and places — try “Maya”, “coffee”, or “run”.</p>
+          <input class="search-input" id="searchInput" type="search" placeholder="Search…" aria-label="Search COMMON">
+          <div id="searchResults" style="margin-top:8px"></div>
+        </div>
+
+        <div class="sheet" id="composeSheet" role="dialog" aria-label="Create post">
+          <div class="grab"></div>
+          <h3 id="composeTitle">New post</h3>
+          <p class="sub" id="composeAudienceNote">Shared with your followers and anyone nearby who follows the location.</p>
+          <div id="composeMediaPreview"></div>
+          <div id="composePollEditor" hidden>
+            <div class="poll-inputs">
+              <input id="pollQ" type="text" placeholder="Ask a question…" aria-label="Poll question">
+              <input id="pollA" type="text" placeholder="Option 1" aria-label="Poll option 1">
+              <input id="pollB" type="text" placeholder="Option 2" aria-label="Poll option 2">
+              <input id="pollC" type="text" placeholder="Option 3 (optional)" aria-label="Poll option 3 optional">
+            </div>
+            <div class="seg-small" id="pollDurationSeg" aria-label="Poll duration">
+              <button data-dur="1 day" class="on">1 day</button><button data-dur="3 days">3 days</button><button data-dur="1 week">1 week</button>
+            </div>
+          </div>
+          <textarea id="composeText" placeholder="What’s happening around you?" aria-label="Post text" maxlength="500"></textarea>
+          <div class="char-count"><span id="charCount">500</span> left</div>
+          <div id="tagRow" class="tag-row"></div>
+          <div id="moodRow" class="mood-row" hidden></div>
+          <div class="composer-tools" aria-label="Post options">
+            <button class="tool-chip" id="composePhotoBtn">📷 Photo</button>
+            <button class="tool-chip" id="composeGifBtn">GIF</button>
+            <button class="tool-chip" id="composePollBtn">📊 Poll</button>
+            <button class="tool-chip" id="composeLoc">📍 Area</button>
+            <button class="tool-chip" id="composeTagBtn">👤 Tag people</button>
+            <button class="tool-chip" id="composeMoodBtn">😊 Mood</button>
+            <button class="tool-chip" id="composeScheduleBtn">🕐 Schedule</button>
+          </div>
+          <div class="seg-small" id="audienceSeg" aria-label="Who can see this post">
+            <button data-aud="Everyone" class="on">🌍 Everyone</button><button data-aud="Friends">👥 Friends</button><button data-aud="Nearby">📍 Nearby</button><button data-aud="Close friends">💜 Close friends</button>
+          </div>
+          <p class="sub" id="composeLocNote" style="margin:10px 0 0"></p>
+          <p class="sub" id="composeScheduleNote" style="margin:4px 0 0"></p>
+          <div style="display:flex;gap:8px;margin-top:14px">
+            <button class="small-btn" id="composeDiscard">Discard</button>
+            <button class="small-btn primary" id="composePost">Post</button>
+          </div>
+          <input type="file" id="postFileInput" accept="image/*" multiple class="sr-only" aria-hidden="true" tabindex="-1">
+        </div>
+
+        <div class="sheet" id="mediaSheet" role="dialog" aria-label="Choose media">
+          <div class="grab"></div>
+          <h3 id="mediaSheetTitle">Photos</h3>
+          <p class="sub" id="mediaSheetSub">Tap a photo to send it.</p>
+          <div class="tab-mini" id="mediaTabs">
+            <button data-media-tab="photos" class="on">📷 Photos</button>
+            <button data-media-tab="gifs">GIFs</button>
+            <button data-media-tab="stickers">Stickers</button>
+          </div>
+          <div id="mediaSheetBody"></div>
+          <p class="sub" id="mediaUploadHint" style="margin:10px 0 0">Or tap the attach button again and pick from your device — your own photos work too.</p>
+        </div>
+
+        <div class="sheet" id="emojiSheet" role="dialog" aria-label="Emoji and stickers">
+          <div class="grab"></div>
+          <h3>Emoji &amp; stickers</h3>
+          <p class="sub">Tap to insert at the cursor — or send a sticker big.</p>
+          <div class="tab-mini" id="emojiTabs">
+            <button data-emoji-tab="emojis" class="on">😊 Emoji</button>
+            <button data-emoji-tab="stickers">Big stickers</button>
+          </div>
+          <div id="emojiSheetBody"></div>
+        </div>
+
+        <div class="sheet" id="pollChatSheet" role="dialog" aria-label="Create poll in chat">
+          <div class="grab"></div>
+          <h3>New poll</h3>
+          <p class="sub">Friends vote in the chat. You’ll see live results.</p>
+          <div class="poll-inputs">
+            <input id="chatPollQ" type="text" placeholder="Ask a question…" aria-label="Chat poll question">
+            <input id="chatPollA" type="text" placeholder="Option 1" aria-label="Chat poll option 1">
+            <input id="chatPollB" type="text" placeholder="Option 2" aria-label="Chat poll option 2">
+          </div>
+          <div style="display:flex;gap:8px;margin-top:14px">
+            <button class="small-btn" id="cancelChatPoll">Cancel</button>
+            <button class="small-btn primary" id="sendChatPoll">Send poll</button>
+          </div>
+        </div>
+
+        <div class="sheet" id="msgActionSheet" role="dialog" aria-label="Message actions">
+          <div class="grab"></div>
+          <h3>Message</h3>
+          <p class="sub" id="msgActionPreview"></p>
+          <div style="display:grid;gap:8px">
+            <button class="small-btn" id="actReact">💬 React…</button>
+            <button class="small-btn" id="actReply">↩ Reply</button>
+            <button class="small-btn" id="actForward">↗ Forward</button>
+            <button class="small-btn" id="actCopy">⧉ Copy text</button>
+            <button class="small-btn" id="actDelete" style="color:#d92d20">🗑 Delete for everyone</button>
+          </div>
+          <div id="reactRow" class="mood-row" hidden style="justify-content:center"></div>
+        </div>
+
+        <div class="viewer" id="mediaViewer" role="dialog" aria-label="Media viewer">
+          <div class="v-top">
+            <button class="back-btn" id="viewerClose" aria-label="Close viewer" style="color:#fff;background:rgba(255,255,255,.14)">✕</button>
+            <span id="viewerCaption" style="font-weight:750;margin-left:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span>
+            <span style="flex:1"></span>
+          </div>
+          <img id="viewerImg" alt="">
+          <div class="v-actions">
+            <button id="viewerReact">💬 React</button>
+            <button id="viewerForward">↗ Forward</button>
+            <button id="viewerSave">⬇ Save</button>
+          </div>
+        </div>
+
+        <div class="toast" id="toast" role="status" aria-live="polite"></div>
+      </div>
+    </div>
+    <p class="caption"><b>COMMON Prototype v1</b> · Fully interactive demo — try the Map’s location switch, send a chat, post to the feed.</p>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ============ Data ============ */
+const ME = { name:"Alex Rivera", handle:"alexrivera", initials:"A", color:"#101318" };
+
+const PEOPLE = {
+  maya:  { name:"Maya Chen", handle:"@mayachen", initials:"M", color:"#7a00ff", online:true },
+  sam:   { name:"Sam Okafor", handle:"@samokafor", initials:"S", color:"#0a7d42", online:true },
+  priya: { name:"Priya Nair", handle:"@priyanair", initials:"P", color:"#e8590c", online:false },
+  leo:   { name:"Leo Martins", handle:"@leo.m", initials:"L", color:"#245bff", online:true },
+  zoe:   { name:"Zoe Laurent", handle:"@zoelaurent", initials:"Z", color:"#d6336c", online:false },
+  omar:  { name:"Omar Haddad", handle:"@omarh", initials:"O", color:"#087f5b", online:true },
+};
+function avatarHTML(p, cls){
+  return `<div class="avatar ${cls||''}" style="background:${p.color}" aria-hidden="true">${p.initials}</div>`;
+}
+function initialsOf(name){ return name.split(' ').map(w=>w[0]).slice(0,2).join(''); }
+
+/* Posts */
+let posts = [
+  { id:1, person:'maya', time:"12m", text:"Morning run through the park complete ☀️ Who’s in for coffee by the lake after? I’ll be the one still in running gear, no shame.", img:"https://images.unsplash.com/photo-1476480862126-209bfaa8edc8?q=80&w=900&auto=format&fit=crop", loc:"Regent’s Park", likes:24, liked:false, comments:6, shares:2, mine:false },
+  { id:2, person:'sam', time:"48m", text:"New espresso spot just opened on Maple Ave and it genuinely lives up to the hype. Flat white of the month, secured.", img:"https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?q=80&w=900&auto=format&fit=crop", loc:"Maple Ave Coffee", likes:41, liked:true, comments:13, shares:5, mine:false },
+  { id:3, person:'priya', time:"2h", text:"Golden hour from the north bank today. Sometimes you just have to stop, look up, and actually look. 🌇", img:"https://images.unsplash.com/photo-1506905925346-21bda4d32df4?q=80&w=900&auto=format&fit=crop", loc:"North Bank", likes:89, liked:false, comments:21, shares:9, mine:false },
+  { id:4, person:'leo', time:"3h", text:"Weekend market haul: sourdough, peaches, and far too much cheese. Zero regrets. Who wants the recipe swap thread?", img:null, loc:null, likes:12, liked:false, comments:4, shares:1, mine:false },
+];
+
+/* Chats */
+let chats = [
+  { id:'maya', person:'maya', time:"9:12", unread:2, preview:"Are we still on for the park run?", messages:[
+    { from:'them', text:"Morning! ☀️", time:"9:02" },
+    { from:'me', text:"Hey! Just saw your post — coffee after the run sounds perfect", time:"9:05" },
+    { from:'them', text:"Yes! Usual spot by the lake. Are we still on for the park run?", time:"9:12" },
+  ], reply:"Perfect — see you by the lake at 10? ☕" },
+  { id:'sam', person:'sam', time:"8:47", unread:0, preview:"That flat white changed me", messages:[
+    { from:'them', text:"You owe me a coffee. That flat white changed me.", time:"8:47" },
+    { from:'me', text:"Told you! Maple Ave spot is worth every penny", time:"8:51" },
+  ], reply:"Say less. Tomorrow morning, same time?" },
+  { id:'priya', person:'priya', time:"Yesterday", unread:1, preview:"Sending you the photos now 📸", messages:[
+    { from:'me', text:"Your golden hour shots were stunning", time:"Yesterday" },
+    { from:'them', text:"Thank you! Sending you the photos now 📸", time:"Yesterday" },
+  ], reply:"Just sent them — check your COMMON inbox 📸" },
+  { id:'omar', person:'omar', time:"Yesterday", unread:0, preview:"Group run is booked for Saturday", messages:[
+    { from:'them', text:"Group run is booked for Saturday 🏃", time:"Yesterday" },
+  ], reply:"Amazing — I’ve added it to my calendar. See you there!" },
+];
+
+/* Groups */
+let groups = [
+  { id:'runclub', name:"Saturday Run Club", emoji:"🏃", meta:"1.2k members · 0.4 mi away", desc:"Weekly 5–10k runs, coffee after. All paces welcome.", joined:true,  color:"linear-gradient(135deg,#0a7d42,#22c55e)", members:['M','S','P','L','+'], posts:[
+    { person:'omar', text:"Route is set for Saturday: park loop, coffee at Maple Ave after. Who’s bringing the playlist?", time:"1h" },
+    { person:'maya', text:"Me! Adding three new tracks. See everyone at 9am by the fountain ⛲", time:"44m" },
+  ]},
+  { id:'coffee', name:"Maple Ave Coffee Lovers", emoji:"☕", meta:"486 members · 0.2 mi away", desc:"Local cafés, hidden gems, and the perfect flat white.", joined:true, color:"linear-gradient(135deg,#b45309,#f59e0b)", members:['S','Z','O','+'], posts:[
+    { person:'sam', text:"The new spot on Maple just dropped a cardamom bun. Review thread below 👇", time:"2h" },
+  ]},
+  { id:'makers', name:"Makers & Builders", emoji:"🛠️", meta:"3.4k members · Online", desc:"Ship side projects, share demos, get feedback.", joined:false, color:"linear-gradient(135deg,#245bff,#00b7ff)", members:['L','P','M','+'], posts:[
+    { person:'leo', text:"Built a tiny habit tracker this weekend. Posting the demo here first — be kind 😅", time:"5h" },
+  ]},
+  { id:'photo', name:"Golden Hour Society", emoji:"🌇", meta:"890 members · 1.1 mi away", desc:"Chasing light around the city, one sunset at a time.", joined:false, color:"linear-gradient(135deg,#d6336c,#f06595)", members:['P','Z','S','+'], posts:[
+    { person:'priya', text:"North bank at 7:42pm tonight. Bring a tripod if you have one 📸", time:"3h" },
+  ]},
+  { id:'bookclub', name:"Sunday Book Club", emoji:"📚", meta:"214 members · 2.0 mi away", desc:"One book a month, long chats, zero spoilers.", joined:false, color:"linear-gradient(135deg,#7a00ff,#b517ff)", members:['Z','M','O','+'], posts:[
+    { person:'zoe', text:"This month’s pick is in. Voting closes Friday 📚", time:"Yesterday" },
+  ]},
+  { id:'market', name:"Weekend Market Crew", emoji:"🧺", meta:"672 members · 0.7 mi away", desc:"Stalls, street food, and Saturday-morning plans.", joined:false, color:"linear-gradient(135deg,#0ca678,#3bc9db)", members:['L','O','P','+'], posts:[
+    { person:'leo', text:"Peaches are back at the Saturday market. This is not a drill 🍑", time:"6h" },
+  ]},
+];
+
+const notifications = [
+  { person:'maya', html:"<b>Maya Chen</b> liked your post", time:"2m" },
+  { person:'sam', html:"<b>Sam Okafor</b> replied: “Told you the flat white was worth it”", time:"18m" },
+  { person:'priya', html:"<b>Priya Nair</b> started following you", time:"1h" },
+  { person:'omar', html:"<b>Saturday Run Club</b> posted a new route for this weekend", time:"3h" },
+];
+
+const MAP_PINS = [
+  { id:'pin-maya', label:'Maya · 0.3 mi', initials:'M', color:'#7a00ff', x:30, y:34, kind:'person', person:'maya', title:'Maya Chen is nearby', text:'0.3 mi away · Regent’s Park coffee kiosk. She’s sharing her location with friends.' },
+  { id:'pin-sam', label:'Sam · 0.2 mi', initials:'S', color:'#0a7d42', x:68, y:44, kind:'person', person:'sam', title:'Sam Okafor is nearby', text:'0.2 mi away · Maple Ave Coffee. Sharing with friends right now.' },
+  { id:'pin-run', label:'🏃 Run Club · Sat 9am', initials:'🏃', color:'#101318', x:80, y:66, kind:'group', groupId:'runclub', title:'Saturday Run Club', text:'Meetup point · Fountain, Regent’s Park · Saturday 9:00am. 1.2k members.' },
+  { id:'pin-coffee', label:'☕ Coffee meetup', initials:'☕', color:'#b45309', x:38, y:72, kind:'group', groupId:'coffee', title:'Maple Ave Coffee Lovers', text:'Casual meetup · Maple Ave Coffee · Today 4:00pm. 486 members.' },
+];
+
+/* ============ Helpers ============ */
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+let toastTimer = null;
+function toast(msg){
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(()=>t.classList.remove('show'), 2400);
+}
+function nowTime(){ const d=new Date(); return d.getHours().toString().padStart(2,'0')+':'+d.getMinutes().toString().padStart(2,'0'); }
+
+/* Clock */
+(function tickClock(){ const el=$('#clock'); if(!el) return; const d=new Date(); el.textContent = d.getHours().toString().padStart(2,'0')+':'+d.getMinutes().toString().padStart(2,'0'); })();
+
+/* ============ Tab navigation ============ */
+const TABS = [
+  { id:'feed',    label:'Feed',    icon:'⌂' },
+  { id:'chats',   label:'Chats',   icon:'💬', badge:()=>chats.reduce((a,c)=>a+c.unread,0) },
+  { id:'map',     label:'Map',     icon:'◎' },
+  { id:'groups',  label:'Groups',  icon:'👥' },
+  { id:'profile', label:'Profile', icon:'◉' },
+];
+let activeTab = 'feed';
+function renderTabbar(){
+  $('#tabbar').innerHTML = TABS.map(t=>{
+    const b = t.badge ? t.badge() : 0;
+    return `<button class="tab ${t.id===activeTab?'active':''}" data-tab="${t.id}" aria-current="${t.id===activeTab}">
+      <span class="ic">${t.icon}</span><span>${t.label}</span>
+      ${b>0?`<span class="tab-badge">${b}</span>`:''}
+    </button>`;
+  }).join('');
+  $$('#tabbar .tab').forEach(el=>el.addEventListener('click',()=>goTab(el.dataset.tab)));
+}
+let enteredApp = false;
+function goTab(id){
+  if(!enteredApp){ /* allow showcase jumps to enter demo */ enterApp(true); }
+  activeTab = id;
+  TABS.forEach(t=>{ document.getElementById('screen-'+t.id).hidden = t.id!==id; });
+  renderTabbar();
+  $$('#jumps .jump').forEach(j=>j.classList.toggle('active', j.dataset.goto===id));
+  closeSheets();
+}
+$$('#jumps .jump').forEach(j=>j.addEventListener('click',()=>goTab(j.dataset.goto)));
+
+/* ============ Onboarding ============ */
+function enterApp(silent){
+  const ob = $('#onboard');
+  if(!ob.classList.contains('done')){
+    const handle = ($('#userInput').value || 'alexrivera').trim().replace(/\s+/g,'').replace(/^@/,'') || 'alexrivera';
+    ME.handle = handle;
+    $('#profileHandle').textContent = '@'+handle;
+    $('#profileAvatar').textContent = (handle[0]||'A').toUpperCase();
+  }
+  ob.classList.add('done');
+  $('#app').hidden = false;
+  enteredApp = true;
+  setTimeout(()=>{ ob.style.display='none'; }, 380);
+  if(!silent) toast('Welcome to COMMON 👋');
+}
+$('#enterBtn').addEventListener('click', ()=>{
+  const phone = $('#phoneInput').value.trim();
+  if(phone.length < 7){ toast('Enter a valid phone number to continue'); $('#phoneInput').focus(); return; }
+  enterApp(false);
+});
+$('#demoBtn').addEventListener('click', ()=>enterApp(false));
+
+/* ============ Sheets ============ */
+function openSheet(id){
+  closeSheets(true);
+  $('#scrim').classList.add('open');
+  document.getElementById(id).classList.add('open');
+}
+function closeSheets(keepScrim){
+  $$('.sheet.open').forEach(s=>s.classList.remove('open'));
+  if(!keepScrim) $('#scrim').classList.remove('open');
+}
+$('#scrim').addEventListener('click', ()=>closeSheets());
+
+/* ============ Feed ============ */
+let followingFilter = true;
+const followingSet = new Set(['maya','sam','priya']);
+function renderStories(){
+  const people = ['maya','sam','leo','zoe','omar','priya'];
+  $('#stories').innerHTML =
+    `<button class="story you" data-story="you"><span class="ring"><span class="face">＋</span></span><span>Your story</span></button>` +
+    people.map(id=>{ const p=PEOPLE[id]; return `<button class="story" data-story="${id}"><span class="ring"><span class="face" style="background:${p.color}">${p.initials}</span></span><span>${p.name.split(' ')[0]}</span></button>`;}).join('');
+  $$('#stories .story').forEach(el=>el.addEventListener('click',()=>{
+    const id = el.dataset.story;
+    if(id==='you'){ toast('Your story — demo camera opens in the full app 📸'); }
+    else { toast('Viewing '+PEOPLE[id].name+'’s story (demo)'); }
+  }));
+}
+function postHTML(post){
+  const p = post.mine ? ME : PEOPLE[post.person];
+  const name = p.name, color = post.mine ? '#101318' : p.color;
+  const init = post.mine ? ME.initials : p.initials;
+  const isFollowing = post.mine ? false : followingSet.has(post.person);
+  const imgs = post.images && post.images.length ? post.images : (post.img ? [post.img] : null);
+  let photo = '';
+  if(imgs){
+    const cls = imgs.length===1 ? 'single' : '';
+    photo = `<div class="post-media-grid ${cls}">` + imgs.map((src,i)=>`<button class="tile" data-view-media="${escapeHTML(src)}" data-view-caption="${escapeHTML(name)}" aria-label="View photo ${i+1}"><img src="${src}" alt="" loading="lazy" onerror="this.parentElement.style.background='${color}';this.remove()"></button>`).join('') + `</div>`;
+  }
+  const loc = post.loc ? `<div><span class="loc-chip">📍 ${post.loc}</span></div>` : '';
+  const tags = post.tags && post.tags.length ? `<div class="tag-row">${post.tags.map(t=>`<span class="tag-chip">${escapeHTML(t)}</span>`).join('')}</div>` : '';
+  const mood = post.mood ? `<div style="margin-top:8px"><span class="loc-chip" style="background:#fdf0ff;color:#862e9c">😊 ${escapeHTML(post.mood)}</span></div>` : '';
+  const aud = post.audience && post.audience!=='Everyone' ? `<div class="mt" style="color:var(--ink3);font-size:12px;font-weight:650;margin-top:4px">Visible to ${escapeHTML(post.audience)}</div>` : '';
+  const poll = post.poll ? pollHTML(post) : '';
+  const scheduled = post.scheduled ? `<div class="mt" style="color:var(--ink3);font-size:12px;font-weight:650;margin-top:4px">🕐 Scheduled for ${escapeHTML(post.scheduled)} (demo)</div>` : '';
+  return `<article class="post" data-post="${post.id}">
+    <div class="post-head">
+      <div class="avatar" style="background:${color}">${init}</div>
+      <div><div class="nm">${name}</div><div class="mt">${post.mine?'@'+ME.handle:(p.handle||'')} · ${post.time}</div>${aud}${scheduled}</div>
+      <span class="spacer"></span>
+      ${post.mine?'':`<button class="follow-btn ${isFollowing?'following':''}" data-follow="${post.person}">${isFollowing?'Following':'Follow'}</button>`}
+    </div>
+    ${post.text?`<p>${escapeHTML(post.text)}</p>`:''}
+    ${photo}${poll}${mood}${tags}${loc}
+    <div class="post-actions">
+      <button class="act ${post.liked?'liked':''}" data-like="${post.id}"><span class="h">${post.liked?'♥':'♡'}</span> ${post.likes}</button>
+      <button class="act" data-comment="${post.id}">💬 ${post.comments}</button>
+      <button class="act" data-share="${post.id}">↗ ${post.shares}</button>
+      <span style="flex:1"></span>
+      ${post.mine?'':'<button class="act" data-msg="'+post.person+'" aria-label="Message author">✉ Message</button>'}
+    </div>
+  </article>`;
+}
+function pollHTML(post){
+  const total = post.poll.options.reduce((a,o)=>a+o.votes,0);
+  const opts = post.poll.options.map((o,i)=>{
+    const pct = total? Math.round(o.votes/total*100) : 0;
+    const voted = post.poll.voted===i;
+    return `<button class="poll-opt ${voted?'voted':''}" data-poll-post="${post.id}" data-poll-idx="${i}"><span class="fill" style="width:${post.poll.voted!=null?pct:0}%"></span><span class="lbl">${escapeHTML(o.label)} ${voted?'✓':''}</span><span class="pct">${post.poll.voted!=null?pct+'%':''}</span></button>`;
+  }).join('');
+  return `<div class="poll"><div class="poll-q">${escapeHTML(post.poll.question)}</div>${opts}<div class="poll-meta">${total} votes · ${escapeHTML(post.poll.duration||'1 day')} left</div></div>`;
+}
+function pollVote(postId, idx){
+  const post = posts.find(p=>p.id==postId); if(!post || !post.poll) return;
+  if(post.poll.voted!=null){ post.poll.options[post.poll.voted].votes = Math.max(0, post.poll.options[post.poll.voted].votes-1); }
+  post.poll.voted = idx; post.poll.options[idx].votes++;
+  renderPosts(); toast('Vote counted 📊');
+}
+function escapeHTML(s){ return s.replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function visiblePosts(){
+  return followingFilter ? posts.filter(p=>p.mine || followingSet.has(p.person) || p.liked) : posts;
+}
+function renderPosts(){
+  const list = visiblePosts();
+  $('#postList').innerHTML = list.length ? list.map(postHTML).join('') :
+    `<div style="text-align:center;color:var(--ink2);padding:28px 10px;line-height:1.55">No posts here yet.<br>Follow a few people — or switch to <b>Explore</b>.</div>`;
+  $$('#postList [data-like]').forEach(b=>b.addEventListener('click',()=>{
+    const post = posts.find(p=>p.id==b.dataset.like);
+    post.liked = !post.liked; post.likes += post.liked?1:-1; renderPosts();
+  }));
+  $$('#postList [data-comment]').forEach(b=>b.addEventListener('click',()=>{
+    const post = posts.find(p=>p.id==b.dataset.comment);
+    toast('💬 '+post.comments+' comments — threads open in the full app');
+  }));
+  $$('#postList [data-share]').forEach(b=>b.addEventListener('click',()=>{
+    const post = posts.find(p=>p.id==b.dataset.share);
+    post.shares++; renderPosts(); toast('Link copied — shared ✓');
+  }));
+  $$('#postList [data-follow]').forEach(b=>b.addEventListener('click',()=>{
+    const id = b.dataset.follow;
+    if(followingSet.has(id)){ followingSet.delete(id); toast('Unfollowed '+PEOPLE[id].name); }
+    else { followingSet.add(id); toast('Following '+PEOPLE[id].name+' ✓'); }
+    renderPosts();
+  }));
+  $$('#postList [data-msg]').forEach(b=>b.addEventListener('click',()=>openChat(b.dataset.msg)));
+  $$('#postList [data-poll-post]').forEach(b=>b.addEventListener('click',()=>pollVote(b.dataset.pollPost, +b.dataset.pollIdx)));
+  $$('#postList [data-view-media]').forEach(b=>b.addEventListener('click',()=>openViewer(b.dataset.viewMedia, b.dataset.viewCaption||'')));
+}
+$('#segFollowing').addEventListener('click',()=>setFeedFilter(true));
+$('#segExplore').addEventListener('click',()=>setFeedFilter(false));
+function setFeedFilter(f){
+  followingFilter = f;
+  $('#segFollowing').classList.toggle('on', f); $('#segFollowing').setAttribute('aria-selected', f);
+  $('#segExplore').classList.toggle('on', !f); $('#segExplore').setAttribute('aria-selected', !f);
+  renderPosts();
+}
+/* ============ Demo media libraries ============ */
+const DEMO_PHOTOS = [
+  { src:"https://images.unsplash.com/photo-1476480862126-209bfaa8edc8?q=80&w=900&auto=format&fit=crop", cap:"Morning run" },
+  { src:"https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?q=80&w=900&auto=format&fit=crop", cap:"Maple Ave Coffee" },
+  { src:"https://images.unsplash.com/photo-1506905925346-21bda4d32df4?q=80&w=900&auto=format&fit=crop", cap:"Golden hour" },
+  { src:"https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?q=80&w=900&auto=format&fit=crop", cap:"Studio session" },
+  { src:"https://images.unsplash.com/photo-1490645935967-10de6ba17061?q=80&w=900&auto=format&fit=crop", cap:"Market haul" },
+  { src:"https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?q=80&w=900&auto=format&fit=crop", cap:"Team lunch" },
+];
+const DEMO_GIFS = [
+  { src:"https://media.giphy.com/media/MDJ9IbxxvDUQM/giphy.gif", cap:"Mind blown" },
+  { src:"https://media.giphy.com/media/26FLdmIp6wJr91JAI/giphy.gif", cap:"Celebration" },
+  { src:"https://media.giphy.com/media/BYoRqTmcgzHcL9TCy1/giphy.gif", cap:"Thumbs up" },
+  { src:"https://media.giphy.com/media/TG3y3b2Ws0gRXgSHoP/giphy.gif", cap:"Cat thumbs up" },
+  { src:"https://media.giphy.com/media/CvZuv5m5cKl8c/giphy.gif", cap:"No problem" },
+  { src:"https://media.giphy.com/media/YsTs5ltWtEhnq/giphy.gif", cap:"Confused flying" },
+];
+const EMOJIS = ["😀","😂","🥹","😍","🤔","👍","👏","🔥","❤️","😮","🥳","🙌","☕","🌇","📍","🎉","💯","👀","🫶","✨","🏃","📸","🍑","☀️","🌳","🎵","💪","🤝"];
+const STICKERS = ["🐶","🦄","🐸","🦊","🐼","🌈","⭐","🍕","🎈","🐙","🦋","🌸"];
+const MOODS = ["Happy 😊","Excited 🎉","Calm 🌊","Focused 🎯","Grateful 🙏","Bored 🥱","Tired 😴","Celebrating 🥳"];
+
+/* ============ Composer (rich post creator) ============ */
+let composeLocText = '';
+let composeImages = []; /* [{src,cap}] */
+let composeTags = [];
+let composeMood = '';
+let composeAudience = 'Everyone';
+let composePollOn = false;
+let composePollDuration = '1 day';
+let composeScheduled = '';
+let nextPostId = 100;
+
+function resetComposer(){
+  $('#composeText').value=''; $('#charCount').textContent='500';
+  composeLocText=''; composeImages=[]; composeTags=[]; composeMood=''; composeAudience='Everyone'; composePollOn=false; composePollDuration='1 day'; composeScheduled='';
+  $('#composePollEditor').hidden = true;
+  $('#composePollBtn').classList.remove('on');
+  $('#composeLoc').classList.remove('on');
+  $('#composeMoodBtn').classList.remove('on');
+  $('#moodRow').hidden = true;
+  $('#composeLocNote').textContent=''; $('#composeScheduleNote').textContent='';
+  $('#audienceSeg').querySelectorAll('button').forEach(b=>b.classList.toggle('on', b.dataset.aud==='Everyone'));
+  $('#pollDurationSeg').querySelectorAll('button').forEach(b=>b.classList.toggle('on', b.dataset.dur==='1 day'));
+  ['pollQ','pollA','pollB','pollC'].forEach(id=>{ const el=document.getElementById(id); if(el) el.value=''; });
+  renderComposeMedia(); renderComposeTags();
+}
+function renderComposeMedia(){
+  const box = $('#composeMediaPreview');
+  if(!composeImages.length){ box.innerHTML=''; return; }
+  box.innerHTML = `<div class="post-media-grid ${composeImages.length===1?'single':''}">` +
+    composeImages.map((im,i)=>`<div class="tile"><img src="${im.src}" alt=""><button class="rm" data-remove-img="${i}" aria-label="Remove photo">✕</button></div>`).join('') + `</div>`;
+  $$('#composeMediaPreview [data-remove-img]').forEach(b=>b.addEventListener('click',()=>{
+    composeImages.splice(+b.dataset.removeImg,1); renderComposeMedia();
+  }));
+}
+function renderComposeTags(){
+  $('#tagRow').innerHTML = composeTags.map((t,i)=>`<span class="tag-chip">${escapeHTML(t)} <button data-remove-tag="${i}" aria-label="Remove tag" style="font-weight:800">✕</button></span>`).join('');
+  $$('#tagRow [data-remove-tag]').forEach(b=>b.addEventListener('click',()=>{
+    composeTags.splice(+b.dataset.removeTag,1); renderComposeTags();
+  }));
+}
+function renderMoods(){
+  $('#moodRow').innerHTML = MOODS.map(m=>`<button class="mood-chip ${composeMood===m?'on':''}" data-mood="${escapeHTML(m)}">${escapeHTML(m)}</button>`).join('');
+  $$('#moodRow [data-mood]').forEach(b=>b.addEventListener('click',()=>{
+    composeMood = composeMood===b.dataset.mood ? '' : b.dataset.mood;
+    $('#composeMoodBtn').classList.toggle('on', !!composeMood);
+    renderMoods();
+  }));
+}
+let mediaPickerTarget = 'chat'; /* 'chat' | 'post' */
+let mediaPickerTab = 'photos';
+function openMediaPicker(target, tab){
+  mediaPickerTarget = target;
+  mediaPickerTab = tab || 'photos';
+  $('#mediaSheetTitle').textContent = target==='chat' ? 'Send media' : 'Add to your post';
+  $('#mediaSheetSub').textContent = target==='chat' ? 'Tap a photo or GIF to send it in this chat.' : 'Tap to add up to 4 photos or a GIF to your post.';
+  renderMediaSheet();
+  openSheet('mediaSheet');
+}
+function renderMediaSheet(){
+  $$('#mediaTabs button').forEach(b=>b.classList.toggle('on', b.dataset.mediaTab===mediaPickerTab));
+  const body = $('#mediaSheetBody');
+  if(mediaPickerTab==='photos'){
+    body.innerHTML = `<div class="media-grid">` + DEMO_PHOTOS.map((p,i)=>`<button class="media-tile" data-pick-photo="${i}"><img src="${p.src}" alt="" loading="lazy"><span class="cap">${escapeHTML(p.cap)}</span></button>`).join('') + `</div>`;
+  } else if(mediaPickerTab==='gifs'){
+    body.innerHTML = `<div class="media-grid">` + DEMO_GIFS.map((g,i)=>`<button class="media-tile" data-pick-gif="${i}"><img src="${g.src}" alt="" loading="lazy" onerror="this.parentElement.style.background='#7a00ff';this.remove()"><span class="gif-badge">GIF</span><span class="cap">${escapeHTML(g.cap)}</span></button>`).join('') + `</div>`;
+  } else {
+    body.innerHTML = `<div class="emoji-grid" style="grid-template-columns:repeat(4,1fr)">` + STICKERS.map((s,i)=>`<button data-pick-sticker="${i}" style="font-size:52px;padding:10px 0" aria-label="Sticker ${s}">${s}</button>`).join('') + `</div>`;
+  }
+  $$('#mediaTabs button').forEach(b=>b.addEventListener('click',()=>{ mediaPickerTab=b.dataset.mediaTab; renderMediaSheet(); }));
+  $$('#mediaSheetBody [data-pick-photo]').forEach(b=>b.addEventListener('click',()=>pickMedia({kind:'photo', ...DEMO_PHOTOS[+b.dataset.pickPhoto]})));
+  $$('#mediaSheetBody [data-pick-gif]').forEach(b=>b.addEventListener('click',()=>pickMedia({kind:'gif', ...DEMO_GIFS[+b.dataset.pickGif]})));
+  $$('#mediaSheetBody [data-pick-sticker]').forEach(b=>b.addEventListener('click',()=>pickMedia({kind:'sticker', emoji:STICKERS[+b.dataset.pickSticker]})));
+}
+function pickMedia(item){
+  if(mediaPickerTarget==='chat'){
+    closeSheets();
+    if(item.kind==='sticker'){
+      sendStructuredMessage({ type:'sticker', emoji:item.emoji }, 'Sticker '+item.emoji);
+    } else {
+      sendStructuredMessage({ type:item.kind, src:item.src, caption:item.cap }, item.kind==='gif' ? 'GIF' : '📷 Photo');
+    }
+  } else {
+    if(item.kind==='sticker'){ toast('Stickers are for chats — pick a photo or GIF for your post'); return; }
+    if(composeImages.length>=4){ toast('Up to 4 photos per post'); closeSheets(); openSheet('composeSheet'); return; }
+    composeImages.push({ src:item.src, cap:item.cap, kind:item.kind });
+    closeSheets(); openSheet('composeSheet'); renderComposeMedia();
+    toast(item.kind==='gif' ? 'GIF added to post ✦' : 'Photo added to post 📷');
+  }
+}
+$('#composeFab').addEventListener('click',()=>{ resetComposer(); openSheet('composeSheet'); setTimeout(()=>$('#composeText').focus(),60); });
+$('#composeText').addEventListener('input', e=>{ $('#charCount').textContent = 500 - e.target.value.length; });
+$('#composePhotoBtn').addEventListener('click',()=>openMediaPicker('post','photos'));
+$('#composeGifBtn').addEventListener('click',()=>openMediaPicker('post','gifs'));
+$('#composePollBtn').addEventListener('click',()=>{
+  composePollOn = !composePollOn;
+  $('#composePollEditor').hidden = !composePollOn;
+  $('#composePollBtn').classList.toggle('on', composePollOn);
+  if(composePollOn){ if(composeImages.length){ composeImages=[]; renderComposeMedia(); toast('Poll posts replace photos — photos cleared'); } setTimeout(()=>$('#pollQ').focus(),60); }
+});
+$('#composeLoc').addEventListener('click',()=>{
+  composeLocText = composeLocText ? '' : 'Regent’s Park';
+  $('#composeLoc').classList.toggle('on', !!composeLocText);
+  $('#composeLocNote').textContent = composeLocText ? '📍 Posting with location: '+composeLocText : '';
+  toast(composeLocText ? 'Location added 📍' : 'Location removed');
+});
+$('#composeTagBtn').addEventListener('click',()=>{
+  const pool = Object.values(PEOPLE).map(p=>p.handle);
+  const next = pool.find(h=>!composeTags.includes(h));
+  if(next){ composeTags.push(next); renderComposeTags(); toast('Tagged '+next+' — tap again for another'); }
+  else toast('Everyone tagged already');
+});
+$('#composeMoodBtn').addEventListener('click',()=>{
+  const row = $('#moodRow');
+  row.hidden = !row.hidden;
+  if(!row.hidden) renderMoods();
+});
+$('#composeScheduleBtn').addEventListener('click',()=>{
+  composeScheduled = composeScheduled ? '' : 'tomorrow 9:00 AM';
+  $('#composeScheduleBtn').classList.toggle('on', !!composeScheduled);
+  $('#composeScheduleNote').textContent = composeScheduled ? '🕐 This will post '+composeScheduled+' (demo — it posts now).' : '';
+  toast(composeScheduled ? 'Scheduled (demo)' : 'Schedule cleared');
+});
+$('#audienceSeg').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{
+  composeAudience = b.dataset.aud;
+  $$('#audienceSeg button').forEach(x=>x.classList.toggle('on', x===b));
+  $('#composeAudienceNote').textContent = composeAudience==='Everyone'
+    ? 'Shared with your followers and anyone nearby who follows the location.'
+    : 'Only visible to: '+composeAudience+'.';
+}));
+$('#pollDurationSeg').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{
+  composePollDuration = b.dataset.dur;
+  $$('#pollDurationSeg button').forEach(x=>x.classList.toggle('on', x===b));
+}));
+$('#composeDiscard').addEventListener('click',()=>{ resetComposer(); closeSheets(); toast('Draft discarded'); });
+$('#postFileInput').addEventListener('change', e=>{
+  const files = Array.from(e.target.files||[]);
+  files.slice(0,4).forEach(f=>{
+    const url = URL.createObjectURL(f);
+    composeImages.push({ src:url, cap:f.name, kind:'photo' });
+  });
+  e.target.value='';
+  if(files.length){ renderComposeMedia(); closeSheets(); openSheet('composeSheet'); toast(files.length>1?files.length+' photos added 📷':'Photo added 📷'); }
+});
+$('#composePost').addEventListener('click',()=>{
+  const text = $('#composeText').value.trim();
+  let poll = null;
+  if(composePollOn){
+    const q = ($('#pollQ').value||'').trim();
+    const opts = [$('#pollA').value, $('#pollB').value, $('#pollC').value].map(v=>(v||'').trim()).filter(Boolean);
+    if(!q || opts.length<2){ toast('Add a poll question and at least 2 options 📊'); return; }
+    poll = { question:q, options:opts.map(label=>({label, votes:0})), voted:null, duration:composePollDuration };
+  }
+  if(!text && !composeImages.length && !poll){ toast('Write something, add a photo, or start a poll ✍️'); return; }
+  posts.unshift({ id:++nextPostId, person:'me', time: composeScheduled ? 'Scheduled' : 'now', text, img: composeImages[0]?composeImages[0].src:null, images: composeImages.map(i=>i.src), loc: composeLocText||null, tags:[...composeTags], mood:composeMood||null, audience:composeAudience, poll, scheduled:composeScheduled||null, likes:0, liked:false, comments:0, shares:0, mine:true });
+  resetComposer();
+  closeSheets(); setFeedFilter(true); renderPosts();
+  document.getElementById('screen-feed').scrollTo({top:0, behavior:'smooth'});
+  toast(poll ? 'Poll posted 📊' : (composeScheduled ? 'Post scheduled 🕐' : 'Posted to your feed ✓'));
+});
+renderStories(); renderPosts();
+
+/* ============ Chats ============ */
+let activeChatId = null;
+function renderChatList(){
+  $('#chatList').innerHTML = chats.map(c=>{
+    const p = PEOPLE[c.person];
+    return `<button class="chat-row" data-chat="${c.id}">
+      ${avatarHTML(p)}
+      <span class="grow">
+        <span class="nm">${p.name} ${p.online?'<span class="online-dot" title="Online"></span>':''}</span>
+        <span class="pv ${c.typing?'typing':''}" style="display:block">${c.typing?'typing…':escapeHTML(c.preview)}</span>
+      </span>
+      <span><span class="tm">${c.time}</span>${c.unread?`<span class="unread">${c.unread}</span>`:''}</span>
+    </button>`;
+  }).join('');
+  $$('#chatList [data-chat]').forEach(el=>el.addEventListener('click',()=>openChat(el.dataset.chat)));
+  renderTabbar();
+}
+let msgSeq = 500;
+function msgLabel(m){
+  if(m.type==='photo') return '📷 Photo';
+  if(m.type==='gif') return 'GIF';
+  if(m.type==='sticker') return m.emoji+' sticker';
+  if(m.type==='location') return '📍 '+m.place;
+  if(m.type==='voice') return '🎙 Voice note ('+m.dur+')';
+  if(m.type==='file') return '📎 '+m.name;
+  if(m.type==='poll') return '📊 Poll: '+m.question;
+  return m.text||'Message';
+}
+function msgQuote(m){
+  if(m.type==='photo'||m.type==='gif') return (m.caption? escapeHTML(m.caption)+' · ':'')+(m.type==='gif'?'GIF':'Photo 📷');
+  if(m.type==='sticker') return m.emoji+' sticker';
+  if(m.type==='voice') return '🎙 Voice note · '+m.dur;
+  if(m.type==='location') return '📍 '+escapeHTML(m.place);
+  if(m.type==='file') return '📎 '+escapeHTML(m.name);
+  if(m.type==='poll') return '📊 '+escapeHTML(m.question);
+  return escapeHTML(m.text||'');
+}
+function waveBars(seed){
+  let s = seed||7; let bars='';
+  for(let i=0;i<22;i++){ s = (s*1103515245+12345)%2147483648; const h = 5 + Math.round((s%100)/100*17); bars += `<i style="height:${h}px"></i>`; }
+  return bars;
+}
+function messageHTML(c, m, idx){
+  const side = m.from==='me' ? 'me' : 'them';
+  const fwd = m.forwarded ? '<span class="fwd-tag">↗ Forwarded</span>' : '';
+  const replyP = m.replyTo ? `<div class="reply-preview"><b>${escapeHTML(m.replyTo.from==='me'?'You':displayName(c,m.replyTo.from))}</b>${m.replyTo.label? escapeHTML(m.replyTo.label):''}</div>` : '';
+  let body = '';
+  const bg = side==='me' ? 'me' : 'them';
+  if(m.type==='photo' || m.type==='gif'){
+    body = `<button class="media-wrap" data-view-msg-media="${escapeHTML(m.src)}" data-view-caption="${escapeHTML(m.caption||'')}" aria-label="View ${m.type==='gif'?'GIF':'photo'}">
+      <span class="msg-media" style="border-radius:16px"><img src="${m.src}" alt="" loading="lazy" onerror="this.alt='Media unavailable (demo)';this.remove()"></span>
+      ${m.type==='gif'?'<span class="gif-badge">GIF</span>':''}
+    </button>` + (m.caption?`<div class="bubble ${bg}" style="margin-top:6px">${escapeHTML(m.caption)}</div>`:'');
+  } else if(m.type==='sticker'){
+    body = `<div style="font-size:72px;line-height:1.1;padding:2px 6px" aria-label="Sticker">${m.emoji}</div>`;
+  } else if(m.type==='location'){
+    body = `<div class="loc-card" style="border-radius:16px">📍 <b>${escapeHTML(m.place)}</b>${escapeHTML(m.note)}</div>`;
+  } else if(m.type==='voice'){
+    body = `<div class="bubble ${bg}"><div class="voice-card"><button class="voice-play" data-play-voice aria-label="Play voice note">▶</button><span class="wave">${waveBars(m.durSeed)}</span><span style="font-size:12px;font-weight:750">${m.dur}</span></div></div>`;
+  } else if(m.type==='file'){
+    body = `<div class="bubble ${bg}">📎 <b>${escapeHTML(m.name)}</b><div style="font-size:12px;opacity:.8;margin-top:3px">${escapeHTML(m.size)} · tap to download (demo)</div></div>`;
+  } else if(m.type==='poll'){
+    const total = m.options.reduce((a,o)=>a+o.votes,0);
+    const opts = m.options.map((o,i)=>{
+      const pct = total? Math.round(o.votes/total*100):0;
+      const voted = m.voted===i;
+      return `<button class="poll-opt ${voted?'voted':''}" data-chat-poll="${idx}" data-chat-poll-idx="${i}" style="margin-bottom:7px;background:#fff"><span class="fill" style="width:${m.voted!=null?pct:0}%"></span><span class="lbl">${escapeHTML(o.label)} ${voted?'✓':''}</span><span class="pct">${m.voted!=null?pct+'%':''}</span></button>`;
+    }).join('');
+    body = `<div class="bubble ${bg}" style="min-width:210px"><b style="display:block;margin-bottom:8px">📊 ${escapeHTML(m.question)}</b>${opts}<div style="font-size:11.5px;opacity:.75;font-weight:650">${total} votes</div></div>`;
+  } else {
+    body = `<div class="bubble ${bg}">${fwd}${replyP}${escapeHTML(m.text||'')}<span class="bt">${m.time}${side==='me'?' ✓✓':''}</span></div>`;
+  }
+  if(!['photo','gif','sticker','location','voice','file','poll'].includes(m.type)){
+    /* text bubble already includes time; keep layout consistent */
+  }
+  const timeLine = (m.type==='photo'&&m.caption) || m.type==='sticker' || m.type==='location'
+    ? `<div style="font-size:10.5px;color:var(--ink3);font-weight:650;margin-top:3px">${m.time}${side==='me'?' ✓✓':''}</div>` : '';
+  const reactions = (m.reactions && m.reactions.length)
+    ? `<div class="msg-actions-row">${m.reactions.map((r,i)=>`<button class="react-chip ${r.mine?'mine':''}" data-react-chip="${idx}" data-react-idx="${i}">${r.emoji} ${r.count>1?r.count:''}</button>`).join('')}</div>` : '';
+  const tools = `<div class="msg-tools">
+      <button class="msg-tool" data-msg-react="${idx}" aria-label="React">💬</button>
+      <button class="msg-tool" data-msg-reply="${idx}">↩ Reply</button>
+      <button class="msg-tool" data-msg-menu="${idx}" aria-label="More actions">···</button>
+    </div>`;
+  const inner = (m.type==='photo'||m.type==='gif'||m.type==='sticker'||m.type==='location'||m.type==='voice'||m.type==='file'||m.type==='poll')
+    ? `<div class="bubble-col ${side}">${body}${timeLine}</div>`
+    : `<div class="bubble-col ${side}"><div class="bubble ${bg}">${fwd}${replyP}${escapeHTML(m.text||'')}<span class="bt">${m.time}${side==='me'?' ✓✓':''}</span></div></div>`;
+  return `<div class="msg-row" style="display:flex;flex-direction:column">${inner}${reactions}<div class="msg-actions-row" style="align-self:${side==='me'?'flex-end':'flex-start'}">${tools}</div></div>`;
+}
+function displayName(chat, who){
+  if(who==='me') return 'You';
+  return PEOPLE[chat.person] ? PEOPLE[chat.person].name.split(' ')[0] : 'Them';
+}
+function threadHTML(c){
+  return `<div class="day">Today</div>` + c.messages.map((m,i)=>messageHTML(c,m,i)).join('');
+}
+function bindThreadEvents(c){
+  $$('#threadBody [data-view-msg-media]').forEach(b=>b.addEventListener('click',()=>openViewer(b.dataset.viewMsgMedia, b.dataset.viewCaption||'')));
+  $$('#threadBody [data-play-voice]').forEach(b=>b.addEventListener('click',()=>{
+    const playing = b.textContent==='⏸';
+    b.textContent = playing ? '▶' : '⏸';
+    toast(playing ? 'Paused ⏸' : 'Playing voice note… (demo) 🎙');
+    if(!playing) setTimeout(()=>{ b.textContent='▶'; }, 1800);
+  }));
+  $$('#threadBody [data-msg-react]').forEach(b=>b.addEventListener('click',()=>openMsgActions(+b.dataset.msgReact, 'react')));
+  $$('#threadBody [data-msg-reply]').forEach(b=>b.addEventListener('click',()=>startReply(+b.dataset.msgReply)));
+  $$('#threadBody [data-msg-menu]').forEach(b=>b.addEventListener('click',()=>openMsgActions(+b.dataset.msgMenu, 'menu')));
+  $$('#threadBody [data-react-chip]').forEach(b=>b.addEventListener('click',()=>toggleReaction(c, +b.dataset.reactChip, +b.dataset.reactIdx)));
+  $$('#threadBody [data-chat-poll]').forEach(b=>b.addEventListener('click',()=>voteChatPoll(c, +b.dataset.chatPoll, +b.dataset.chatPollIdx)));
+}
+function refreshThread(c){
+  $('#threadBody').innerHTML = threadHTML(c);
+  bindThreadEvents(c);
+  scrollThread();
+}
+function toggleReaction(c, msgIdx, reactIdx){
+  const m = c.messages[msgIdx]; if(!m || !m.reactions || !m.reactions[reactIdx]) return;
+  const r = m.reactions[reactIdx];
+  if(r.mine){ r.count--; r.mine=false; } else { r.count++; r.mine=true; }
+  m.reactions = m.reactions.filter(x=>x.count>0);
+  refreshThread(c);
+}
+function addReaction(c, msgIdx, emoji){
+  const m = c.messages[msgIdx]; if(!m) return;
+  m.reactions = m.reactions || [];
+  let r = m.reactions.find(x=>x.emoji===emoji);
+  if(r){ if(!r.mine){ r.count++; r.mine=true; } }
+  else m.reactions.push({ emoji, count:1, mine:true });
+  refreshThread(c);
+}
+function voteChatPoll(c, msgIdx, optIdx){
+  const m = c.messages[msgIdx]; if(!m || m.type!=='poll') return;
+  if(m.voted!=null){ m.options[m.voted].votes = Math.max(0, m.options[m.voted].votes-1); }
+  m.voted = optIdx; m.options[optIdx].votes++;
+  refreshThread(c); toast('Vote counted 📊');
+}
+/* Reply state */
+let replyToIdx = null;
+function startReply(msgIdx){
+  const c = chats.find(x=>x.id===activeChatId); if(!c) return;
+  const m = c.messages[msgIdx]; if(!m) return;
+  replyToIdx = msgIdx;
+  $('#replyBarText').innerHTML = '<b>Replying to '+escapeHTML(displayName(c,m.from))+':</b> '+escapeHTML(msgLabel(m));
+  $('#replyBar').classList.add('show');
+  $('#msgInput').focus({preventScroll:true});
+}
+$('#cancelReply').addEventListener('click',()=>{ replyToIdx=null; $('#replyBar').classList.remove('show'); });
+function openChat(personId){
+  const c = chats.find(x=>x.id===personId) || chats.find(x=>x.person===personId);
+  if(!c){ toast('Chat opens in the full app'); return; }
+  activeChatId = c.id; c.unread = 0;
+  replyToIdx = null; $('#replyBar').classList.remove('show');
+  const p = PEOPLE[c.person];
+  $('#threadAvatar').textContent = p.initials; $('#threadAvatar').style.background = p.color;
+  $('#threadName').textContent = p.name;
+  $('#threadStatus').textContent = p.online ? '● Active now' : 'Active recently';
+  $('#threadStatus').style.color = p.online ? '#0a7d42' : '#9aa3b2';
+  refreshThread(c);
+  $('#threadScreen').classList.add('open');
+  renderChatList();
+  setTimeout(()=>{ $('#msgInput').focus({preventScroll:true}); }, 320);
+}
+function scrollThread(){ const t=$('#threadBody'); t.scrollTop = t.scrollHeight; }
+function currentChat(){ return chats.find(x=>x.id===activeChatId); }
+function pushMessage(c, msg, previewText){
+  msg.id = ++msgSeq;
+  if(replyToIdx!=null && c.messages[replyToIdx]){
+    const src = c.messages[replyToIdx];
+    msg.replyTo = { from: src.from, label: msgLabel(src) };
+  }
+  c.messages.push(msg);
+  c.preview = previewText; c.time = nowTime();
+  replyToIdx = null; $('#replyBar').classList.remove('show');
+  refreshThread(c); renderChatList();
+}
+function simulateReply(c){
+  c.typing = true; renderChatList();
+  setTimeout(()=>{
+    if(!c.reply) { c.typing=false; renderChatList(); return; }
+    pushMessageSilent(c, { from:'them', text:c.reply, time:nowTime() }, c.reply);
+    c.typing = false; renderChatList();
+  }, 1400);
+}
+function pushMessageSilent(c, msg, previewText){
+  msg.id = ++msgSeq;
+  c.messages.push(msg);
+  c.preview = previewText; c.time = nowTime();
+  if(activeChatId===c.id && $('#threadScreen').classList.contains('open')) refreshThread(c);
+  renderChatList();
+}
+function sendStructuredMessage(partial, previewText){
+  const c = currentChat(); if(!c) return;
+  pushMessage(c, { from:'me', time:nowTime(), ...partial }, previewText);
+  simulateReply(c);
+}
+function sendMessage(){
+  const input = $('#msgInput'); const text = input.value.trim();
+  if(!text || !activeChatId) return;
+  const c = currentChat();
+  input.value='';
+  updateComposerButtons();
+  pushMessage(c, { from:'me', text, time:nowTime() }, 'You: '+text);
+  simulateReply(c);
+}
+function updateComposerButtons(){
+  const has = $('#msgInput').value.trim().length>0;
+  $('#sendBtn').hidden = !has;
+  $('#micBtn').hidden = has;
+}
+$('#msgInput').addEventListener('input', updateComposerButtons);
+$('#sendBtn').addEventListener('click', sendMessage);
+$('#msgInput').addEventListener('keydown', e=>{ if(e.key==='Enter') sendMessage(); });
+$('#threadBack').addEventListener('click', ()=>{ $('#threadScreen').classList.remove('open'); activeChatId=null; $('#msgInput').value=''; replyToIdx=null; $('#replyBar').classList.remove('show'); $('#recordingBar').hidden=true; updateComposerButtons(); renderChatList(); });
+$('#threadCall').addEventListener('click', ()=>toast('Calling '+$('#threadName').textContent+'… (demo) 📞'));
+$('#threadInfo').addEventListener('click', ()=>toast('Chat info & privacy — demo'));
+$('#plusBtn').addEventListener('click', ()=>{
+  const row = $('#attachRow');
+  const hidden = row.style.display==='none';
+  row.style.display = hidden ? '' : 'none';
+  $('#plusBtn').textContent = hidden ? '＋' : '▾';
+});
+$('#shareLocBtn').addEventListener('click', ()=>{
+  sendStructuredMessage({ type:'location', place:"Maple Ave Coffee", note:"Meet here? Sharing my spot — only in this chat." }, '📍 Maple Ave Coffee');
+  toast('Place shared in this chat 📍');
+});
+$('#attachPhotoBtn').addEventListener('click', ()=>openMediaPicker('chat','photos'));
+$('#attachGifBtn').addEventListener('click', ()=>openMediaPicker('chat','gifs'));
+$('#attachEmojiBtn').addEventListener('click', ()=>{ renderEmojiSheet('emojis'); openSheet('emojiSheet'); });
+$('#attachPollBtn').addEventListener('click', ()=>{ $('#chatPollQ').value=''; $('#chatPollA').value=''; $('#chatPollB').value=''; openSheet('pollChatSheet'); setTimeout(()=>$('#chatPollQ').focus(),60); });
+$('#attachFileBtn').addEventListener('click', ()=>$('#chatFileInput').click());
+$('#cancelChatPoll').addEventListener('click', ()=>closeSheets());
+$('#sendChatPoll').addEventListener('click', ()=>{
+  const q = ($('#chatPollQ').value||'').trim();
+  const a = ($('#chatPollA').value||'').trim(), b = ($('#chatPollB').value||'').trim();
+  if(!q || !a || !b){ toast('Add a question and two options 📊'); return; }
+  closeSheets();
+  sendStructuredMessage({ type:'poll', question:q, options:[{label:a,votes:0},{label:b,votes:0}], voted:null }, '📊 Poll: '+q);
+});
+$('#chatFileInput').addEventListener('change', e=>{
+  const f = (e.target.files||[])[0];
+  e.target.value='';
+  if(!f) return;
+  const size = f.size>1048576 ? (f.size/1048576).toFixed(1)+' MB' : Math.max(1, Math.round(f.size/1024))+' KB';
+  if(f.type.startsWith('image/')){
+    const url = URL.createObjectURL(f);
+    sendStructuredMessage({ type:'photo', src:url, caption:f.name }, '📷 Photo');
+  } else {
+    sendStructuredMessage({ type:'file', name:f.name, size }, '📎 '+f.name);
+  }
+});
+/* Voice notes (simulated) */
+let recTimer = null, recSeconds = 0;
+function stopRecording(sendIt){
+  clearInterval(recTimer); recTimer=null;
+  $('#recordingBar').hidden = true;
+  if(sendIt){
+    const dur = '0:'+String(recSeconds).padStart(2,'0');
+    sendStructuredMessage({ type:'voice', dur, durSeed: 3+recSeconds*7 }, '🎙 Voice note ('+dur+')');
+    toast('Voice note sent 🎙');
+  }
+  recSeconds = 0;
+}
+$('#micBtn').addEventListener('click', ()=>{
+  if(recTimer){ stopRecording(true); return; }
+  recSeconds = 0;
+  $('#recordingBar').hidden = false;
+  $('#recordingLabel').textContent = 'Recording voice note… 0:00';
+  recTimer = setInterval(()=>{
+    recSeconds++;
+    $('#recordingLabel').textContent = 'Recording voice note… 0:'+String(recSeconds).padStart(2,'0');
+    if(recSeconds>=60) stopRecording(true);
+  }, 1000);
+  toast('Recording started 🎙 — tap Send or the mic again to finish');
+});
+$('#sendRec').addEventListener('click', ()=>stopRecording(true));
+$('#cancelRec').addEventListener('click', ()=>stopRecording(false));
+/* Emoji & sticker sheet */
+function renderEmojiSheet(tab){
+  $$('#emojiTabs button').forEach(b=>b.classList.toggle('on', b.dataset.emojiTab===tab));
+  const body = $('#emojiSheetBody');
+  if(tab==='emojis'){
+    body.innerHTML = `<div class="emoji-grid">` + EMOJIS.map(e=>`<button data-insert-emoji="${e}" aria-label="Insert ${e}">${e}</button>`).join('') + `</div>`;
+    $$('#emojiSheetBody [data-insert-emoji]').forEach(b=>b.addEventListener('click',()=>{
+      const inp = $('#msgInput');
+      inp.value += b.dataset.insertEmoji;
+      updateComposerButtons();
+      inp.focus({preventScroll:true});
+    }));
+  } else {
+    body.innerHTML = `<div class="emoji-grid" style="grid-template-columns:repeat(4,1fr)">` + STICKERS.map((s,i)=>`<button data-send-sticker="${i}" style="font-size:54px;padding:10px 0" aria-label="Send sticker ${s}">${s}</button>`).join('') + `</div>`;
+    $$('#emojiSheetBody [data-send-sticker]').forEach(b=>b.addEventListener('click',()=>{
+      closeSheets();
+      sendStructuredMessage({ type:'sticker', emoji:STICKERS[+b.dataset.sendSticker] }, 'Sticker '+STICKERS[+b.dataset.sendSticker]);
+    }));
+  }
+  $$('#emojiTabs button').forEach(b=>b.onclick=()=>renderEmojiSheet(b.dataset.emojiTab));
+}
+/* Message action sheet */
+let actionMsgIdx = null;
+function openMsgActions(msgIdx, mode){
+  const c = currentChat(); if(!c) return;
+  const m = c.messages[msgIdx]; if(!m) return;
+  actionMsgIdx = msgIdx;
+  $('#msgActionPreview').textContent = msgLabel(m);
+  const rr = $('#reactRow');
+  rr.hidden = mode!=='react';
+  if(mode==='react'){
+    rr.innerHTML = ['❤️','😂','🔥','👍','😮','🥹'].map(e=>`<button class="mood-chip" data-quick-react="${e}" style="font-size:19px;padding:8px 12px">${e}</button>`).join('');
+    $$('#reactRow [data-quick-react]').forEach(b=>b.addEventListener('click',()=>{
+      addReaction(c, msgIdx, b.dataset.quickReact);
+      closeSheets(); toast('Reacted '+b.dataset.quickReact);
+    }));
+  }
+  openSheet('msgActionSheet');
+}
+$('#actReact').addEventListener('click', ()=>{
+  const rr = $('#reactRow');
+  if(!rr.hidden) return;
+  rr.hidden = false;
+  const c = currentChat();
+  rr.innerHTML = ['❤️','😂','🔥','👍','😮','🥹'].map(e=>`<button class="mood-chip" data-quick-react2="${e}" style="font-size:19px;padding:8px 12px">${e}</button>`).join('');
+  $$('#reactRow [data-quick-react2]').forEach(b=>b.addEventListener('click',()=>{
+    addReaction(c, actionMsgIdx, b.dataset.quickReact2);
+    closeSheets(); toast('Reacted '+b.dataset.quickReact2);
+  }));
+});
+$('#actReply').addEventListener('click', ()=>{ closeSheets(); if(actionMsgIdx!=null) startReply(actionMsgIdx); });
+$('#actForward').addEventListener('click', ()=>{
+  const c = currentChat(); if(!c || actionMsgIdx==null) return;
+  const src = c.messages[actionMsgIdx]; if(!src) return;
+  const copy = JSON.parse(JSON.stringify(src));
+  copy.forwarded = true; copy.reactions = []; copy.replyTo = null;
+  closeSheets();
+  sendStructuredMessage(copy, 'Forwarded: '+msgLabel(copy));
+  toast('Message forwarded ↗');
+});
+$('#actCopy').addEventListener('click', ()=>{
+  const c = currentChat(); if(!c || actionMsgIdx==null) return;
+  const m = c.messages[actionMsgIdx];
+  const text = m.type==='photo'||m.type==='gif' ? (m.caption||'') : (m.text||msgLabel(m));
+  closeSheets();
+  if(navigator.clipboard && text){ navigator.clipboard.writeText(text).catch(()=>{}); }
+  toast(text ? 'Copied ✓' : 'Nothing to copy for this message');
+});
+$('#actDelete').addEventListener('click', ()=>{
+  const c = currentChat(); if(!c || actionMsgIdx==null) return;
+  const m = c.messages[actionMsgIdx];
+  if(m) m.deleted = true;
+  c.messages.splice(actionMsgIdx,1);
+  if(replyToIdx!=null && replyToIdx>=actionMsgIdx){ replyToIdx=null; $('#replyBar').classList.remove('show'); }
+  closeSheets(); refreshThread(c); renderChatList();
+  toast('Message deleted for everyone 🗑');
+});
+/* Media viewer */
+let viewerSrc = '', viewerCaption = '';
+function openViewer(src, caption){
+  viewerSrc = src; viewerCaption = caption||'';
+  $('#viewerImg').src = src;
+  $('#viewerCaption').textContent = caption||'Media';
+  $('#mediaViewer').classList.add('open');
+}
+function closeViewer(){ $('#mediaViewer').classList.remove('open'); }
+$('#viewerClose').addEventListener('click', closeViewer);
+$('#viewerReact').addEventListener('click', ()=>{ closeViewer(); toast('Tap 💬 on the message to react'); });
+$('#viewerSave').addEventListener('click', ()=>toast('Saved to your photos ⬇ (demo)'));
+$('#viewerForward').addEventListener('click', ()=>{
+  closeViewer();
+  if(viewerSrc) sendStructuredMessage({ type:'photo', src:viewerSrc, caption:viewerCaption }, '📷 Photo');
+});
+updateComposerButtons();
+$('#newChatFab').addEventListener('click', ()=>openSheet('searchSheet'));
+renderChatList();
+
+/* ============ Map + location state ============ */
+let locationOn = false;
+function renderPins(){
+  $('#pinLayer').innerHTML = MAP_PINS.map(pin=>`
+    <button class="pin ${locationOn?'':'hidden-pin'}" data-pin="${pin.id}" style="left:${pin.x}%;top:${pin.y}%" aria-label="${escapeHTML(pin.label)}">
+      <span class="bubble-pin" style="background:${pin.color}"><span>${pin.initials}</span></span>
+      <span class="pin-label">${escapeHTML(pin.label)}</span>
+    </button>`).join('');
+  $$('#pinLayer .pin').forEach(el=>el.addEventListener('click',()=>{
+    const pin = MAP_PINS.find(p=>p.id===el.dataset.pin);
+    $('#sheetTitle').textContent = pin.title;
+    $('#sheetText').textContent = pin.text;
+    const sheet = $('#mapSheet'); sheet.classList.remove('hide');
+    const primary = $('#sheetPrimary');
+    if(pin.kind==='person'){ primary.textContent='Say hello 👋'; primary.onclick=()=>{ sheet.classList.add('hide'); openChat(pin.person); }; }
+    else { primary.textContent='View group'; primary.onclick=()=>{ sheet.classList.add('hide'); openGroup(pin.groupId); }; }
+  }));
+}
+function setLocation(on, source){
+  locationOn = on;
+  ['locSwitch','privacyLocSwitch'].forEach(id=>{
+    const el = document.getElementById(id); el.classList.toggle('on', on); el.setAttribute('aria-checked', on);
+  });
+  $('#locBannerTitle').textContent = on ? 'You’re visible to friends' : 'You’re invisible right now';
+  $('#locBannerText').textContent = on
+    ? 'Friends can see you on the map. Go invisible anytime — no questions asked.'
+    : 'Location sharing is off. Turn it on to show friends where you are — you can go invisible anytime.';
+  $('#privacyHeroState').textContent = on ? 'Visible to friends' : 'Ghost Mode on';
+  $('#privacyHeroText').textContent = on
+    ? 'On — friends can see you on the map. This is the same switch as on the Map tab.'
+    : 'Off — nobody can see you on the map. This is the same switch as on the Map tab.';
+  $('#youDot').style.opacity = on ? '1' : '.35';
+  renderPins();
+  if(source) toast(on ? 'Location on — visible to friends 📍' : 'Ghost Mode on — you’re invisible 👻');
+}
+$('#locSwitch').addEventListener('click', ()=>setLocation(!locationOn, true));
+$('#privacyLocSwitch').addEventListener('click', ()=>setLocation(!locationOn, true));
+$('#sheetSecondary').addEventListener('click', ()=>$('#mapSheet').classList.add('hide'));
+$('#sheetPrimary').addEventListener('click', ()=>{ $('#mapSheet').classList.add('hide'); toast('Hello sent 👋'); });
+$('#recenterBtn').addEventListener('click', ()=>{
+  $('#mapSheet').classList.remove('hide');
+  $('#sheetTitle').textContent = locationOn ? 'That’s you 📍' : 'People near you';
+  $('#sheetText').textContent = locationOn ? 'This is your spot on the map, visible to friends only.' : 'Turn on location sharing above to appear here and see who’s around.';
+  $('#sheetPrimary').textContent = locationOn ? 'Got it' : 'Turn location on';
+  $('#sheetPrimary').onclick = ()=>{ if(!locationOn){ setLocation(true,true); } $('#mapSheet').classList.remove('hide'); $('#sheetTitle').textContent='People near you'; $('#sheetText').textContent='Friends who’ve chosen to share appear here. Tap a pin to say hello.'; $('#sheetPrimary').textContent='Say hello 👋'; };
+});
+$('#mapSearchBtn').addEventListener('click', ()=>openSheet('searchSheet'));
+renderPins();
+
+/* ============ Groups ============ */
+function groupCardHTML(g){
+  return `<div class="gcard" data-group="${g.id}">
+    <button style="width:100%;text-align:left" data-open-group="${g.id}" aria-label="Open ${escapeHTML(g.name)}">
+      <div class="cover" style="background:${g.color}">${g.emoji}</div>
+      <div class="body">
+        <div class="nm">${escapeHTML(g.name)}</div>
+        <div class="mt">${escapeHTML(g.meta)}</div>
+        <div class="member-stack">${g.members.map(m=>`<span class="avatar" style="background:${colorForInitial(m)}">${m}</span>`).join('')}</div>
+      </div>
+    </button>
+    <div style="padding:0 12px 12px"><button class="join-btn ${g.joined?'joined':''}" data-join="${g.id}">${g.joined?'✓ Joined':'Join group'}</button></div>
+  </div>`;
+}
+function colorForInitial(ch){
+  const map={M:'#7a00ff',S:'#0a7d42',P:'#e8590c',L:'#245bff',Z:'#d6336c',O:'#087f5b'};
+  return map[ch] || '#5b6472';
+}
+function renderGroups(){
+  const joined = groups.filter(g=>g.joined), discover = groups.filter(g=>!g.joined);
+  $('#joinedGroups').innerHTML = joined.map(groupCardHTML).join('') || '<p style="color:var(--ink2);font-size:14px;margin:0">No groups yet — join one below.</p>';
+  $('#discoverGroups').innerHTML = discover.map(groupCardHTML).join('') || '<p style="color:var(--ink2);font-size:14px;margin:0">You’re in every group. Nice.</p>';
+  $('#joinedCount').textContent = joined.length+' joined';
+  $('#statGroups').textContent = joined.length;
+  $$('[data-join]').forEach(b=>b.addEventListener('click',e=>{
+    e.stopPropagation();
+    const g = groups.find(x=>x.id===b.dataset.join);
+    g.joined = !g.joined; renderGroups(); syncGroupDetailJoin();
+    toast(g.joined ? 'Welcome to '+g.name+' 🎉' : 'Left '+g.name);
+  }));
+  $$('[data-open-group]').forEach(b=>b.addEventListener('click',()=>openGroup(b.dataset.openGroup)));
+}
+let activeGroupId = null;
+function syncGroupDetailJoin(){
+  if(!activeGroupId) return;
+  const g = groups.find(x=>x.id===activeGroupId);
+  const btn = $('#groupDetailJoin');
+  btn.textContent = g.joined ? '✓ Joined' : 'Join';
+  btn.classList.toggle('joined', g.joined);
+}
+function openGroup(id){
+  const g = groups.find(x=>x.id===id); if(!g) return;
+  activeGroupId = id;
+  $('#groupDetailName').textContent = g.emoji+' '+g.name;
+  $('#groupDetailMeta').textContent = g.meta;
+  $('#groupDetailBody').innerHTML = `
+    <div style="background:#f7f8fa;border-radius:18px;padding:15px">
+      <div style="font-weight:800;font-size:15.5px;margin-bottom:5px">About</div>
+      <p style="margin:0;color:var(--ink2);font-size:14px;line-height:1.55">${escapeHTML(g.desc)}</p>
+    </div>
+    <div class="day" style="margin-top:14px">Recent activity</div>
+    ${g.posts.map(post=>{ const p=PEOPLE[post.person]; return `<div style="display:flex;gap:10px;padding:10px 2px;border-bottom:1px solid #f0f1f5">${avatarHTML(p,'sm')}<div><div style="font-weight:750;font-size:14.5px">${p.name} <span style="color:var(--ink3);font-weight:600;font-size:12px">· ${post.time}</span></div><p style="margin:4px 0 0;font-size:14.5px;line-height:1.5">${escapeHTML(post.text)}</p></div></div>`;}).join('')}
+    <p style="color:var(--ink3);font-size:12.5px;text-align:center;padding:14px 0 4px">Group chat opens in the full app.</p>`;
+  syncGroupDetailJoin();
+  $('#groupScreen').classList.add('open');
+}
+$('#groupBack').addEventListener('click', ()=>{ $('#groupScreen').classList.remove('open'); activeGroupId=null; });
+$('#groupDetailJoin').addEventListener('click', ()=>{
+  if(!activeGroupId) return;
+  const g = groups.find(x=>x.id===activeGroupId);
+  g.joined = !g.joined; renderGroups(); syncGroupDetailJoin();
+  toast(g.joined ? 'Welcome to '+g.name+' 🎉' : 'Left '+g.name);
+});
+renderGroups();
+
+/* ============ Profile settings ============ */
+const privacyRows = [
+  { id:'discoverable', title:'Discoverable by phone number', sub:'People who have your number can find you', on:true },
+  { id:'readreceipts', title:'Read receipts', sub:'Let people see when you’ve read their messages', on:true },
+  { id:'activity', title:'Show when I’m active', sub:'Friends see “Active now” in chats', on:true },
+];
+const accountRows = [
+  { title:'Edit profile', sub:'Name, photo, and bio' },
+  { title:'Phone number', sub:'+44 7700 900123 · Verified ✓' },
+  { title:'Notifications', sub:'Push, email, and in-app sounds' },
+  { title:'Help & support', sub:'FAQs and contacting the team' },
+];
+function renderSettings(){
+  $('#privacySettings').innerHTML = privacyRows.map(r=>`
+    <div class="setting">
+      <div class="grow"><div class="t">${r.title}</div><div class="s">${r.sub}</div></div>
+      <button class="switch brand ${r.on?'on':''}" data-setting="${r.id}" role="switch" aria-checked="${r.on}" aria-label="${r.title}"></button>
+    </div>`).join('');
+  $$('#privacySettings [data-setting]').forEach(b=>b.addEventListener('click',()=>{
+    const r = privacyRows.find(x=>x.id===b.dataset.setting);
+    r.on = !r.on; renderSettings();
+    toast(r.title+' '+(r.on?'on':'off'));
+  }));
+  $('#accountSettings').innerHTML = accountRows.map(r=>`
+    <button class="setting" data-account="${escapeHTML(r.title)}">
+      <div class="grow"><div class="t">${r.title}</div><div class="s">${r.sub}</div></div><span class="chev">›</span>
+    </button>`).join('');
+  $$('#accountSettings [data-account]').forEach(b=>b.addEventListener('click',()=>toast(b.dataset.account+' — opens in the full app')));
+}
+renderSettings();
+
+/* ============ Notifications & search ============ */
+$('#notifList').innerHTML = notifications.map(n=>`
+  <button class="notif" data-notif-person="${n.person}">${avatarHTML(PEOPLE[n.person],'sm')}<span style="flex:1"><p>${n.html}</p><time>${n.time} ago</time></span></button>`).join('');
+$$('#notifList [data-notif-person]').forEach(b=>b.addEventListener('click',()=>{ closeSheets(); openChat(b.dataset.notifPerson); }));
+$('#bellBtn').addEventListener('click',()=>{ openSheet('notifSheet'); $('#bellDot').style.display='none'; });
+$('#searchBtn').addEventListener('click',()=>{ openSheet('searchSheet'); renderSearch(''); setTimeout(()=>$('#searchInput').focus(),60); });
+
+function searchItems(q){
+  q = q.trim().toLowerCase();
+  const people = Object.entries(PEOPLE).map(([id,p])=>({type:'person', id, label:p.name, meta:p.handle, color:p.color, initials:p.initials}));
+  const grps = groups.map(g=>({type:'group', id:g.id, label:g.name, meta:g.meta, emoji:g.emoji, color:g.color}));
+  const places = [
+    {type:'place', id:'place-coffee', label:'Maple Ave Coffee', meta:'Café · 0.2 mi away', initials:'☕', color:'#b45309'},
+    {type:'place', id:'place-park', label:'Regent’s Park', meta:'Park · 0.3 mi away', initials:'🌳', color:'#0a7d42'},
+  ];
+  const all = [...people, ...grps, ...places];
+  if(!q) return all;
+  return all.filter(i=>(i.label+' '+i.meta).toLowerCase().includes(q));
+}
+function renderSearch(q){
+  const items = searchItems(q);
+  $('#searchResults').innerHTML = items.length ? items.map(i=>`
+    <button class="result-row" data-search-type="${i.type}" data-search-id="${i.id}">
+      <span class="avatar sm" style="background:${i.color}">${i.initials||i.emoji||''}</span>
+      <span class="grow"><span class="nm" style="display:block">${escapeHTML(i.label)}</span><span class="mt">${escapeHTML(i.meta)}</span></span>
+      <span style="color:var(--ink3);font-weight:700">›</span>
+    </button>`).join('')
+    : `<p style="color:var(--ink2);padding:16px 4px;font-size:14px;line-height:1.5">No results for “${escapeHTML(q)}”.<br>Try a name, a group, or a place.</p>`;
+  $$('#searchResults [data-search-type]').forEach(el=>el.addEventListener('click',()=>{
+    closeSheets();
+    if(el.dataset.searchType==='person') openChat(el.dataset.searchId);
+    else if(el.dataset.searchType==='group'){ goTab('groups'); openGroup(el.dataset.searchId); }
+    else { goTab('map'); toast('Showing '+el.textContent.trim().split('\n')[0]+' on the map 📍'); }
+  }));
+}
+$('#searchInput').addEventListener('input', e=>renderSearch(e.target.value));
+renderSearch('');
+
+/* ============ Boot ============ */
+renderTabbar();
+setLocation(false, false);
+</script>
+</body>
+</html>
